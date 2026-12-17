@@ -107,9 +107,16 @@ export const STYLE = `
   .rbtn .icon { width: 17px; height: 17px; }
   .rbtn:hover { color: var(--primary-text-color); }
 
-  .ef-w1 { animation: ef-drift 1.6s ease-in-out infinite; }
-  .ef-w2 { animation: ef-drift 1.6s ease-in-out .5s infinite; }
-  @keyframes ef-drift { 0%, 100% { opacity: .25; transform: translateX(0); } 50% { opacity: .95; transform: translateX(3px); } }
+  .ef-w1 { animation: ef-drift 2s ease-in-out infinite; }
+  .ef-w2 { animation: ef-drift 2s ease-in-out .65s infinite; }
+  .ef-smoke { animation: ef-smoke 2s ease-out infinite; }
+  .ef-smoke.d2 { animation-delay: 1s; }
+  .ef-rad-heat { animation: ef-rise 2s ease-out infinite; }
+  .ef-therm { animation: ef-glow 2s ease-in-out infinite; }
+  @keyframes ef-drift { 0%, 100% { opacity: .22; transform: translateX(0); } 50% { opacity: .95; transform: translateX(4px); } }
+  @keyframes ef-smoke { 0% { opacity: 0; transform: translate(0, 2px) scale(.75); } 40% { opacity: .65; } 100% { opacity: 0; transform: translate(4px, -7px) scale(1.25); } }
+  @keyframes ef-rise { 0% { opacity: 0; transform: translateY(2px); } 45% { opacity: .75; } 100% { opacity: 0; transform: translateY(-4px); } }
+  @keyframes ef-glow { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
   @keyframes ef-blink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 
   .body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; }

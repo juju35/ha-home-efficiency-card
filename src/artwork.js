@@ -13,19 +13,19 @@ const ROOM_SLOTS = [
   { x: 58, y: 49, w: 32, h: 19.5, winX: 78.5, kind: "rad" },
 ];
 
-const renderRoomDetails = (r) => {
+const renderRoomDetails = (r, anim) => {
   if (r.kind === "bed") {
     return `
       <rect x="${r.x + 15.5}" y="${r.y + 12}" width="14.5" height="4.8" rx="1" fill="var(--ef-stroke)" opacity="0.34"/>
       <rect x="${r.x + 16.5}" y="${r.y + 10.6}" width="4" height="2" rx="0.7" fill="#ffffff" opacity="0.78"/>
       <rect x="${r.x + 21}" y="${r.y + 11.4}" width="8" height="4.5" rx="0.8" fill="#cbd5e1" opacity="0.5"/>
-      <circle cx="${r.x + 13.5}" cy="${r.y + 12.2}" r="1.3" fill="#fbbf24" opacity="0.8"/>`;
+      <circle cx="${r.x + 13.5}" cy="${r.y + 12.2}" r="1.3" fill="#fbbf24" class="${anim ? "ef-therm" : ""}"/>`;
   }
   if (r.kind === "desk") {
     return `
       <rect x="${r.x + 3.5}" y="${r.y + 4.5}" width="11" height="2.2" rx="0.5" fill="#92400e" opacity="0.45"/>
       <path d="M${r.x + 4} ${r.y + 17} v-5.5 h12 v5.5" fill="none" stroke="var(--ef-stroke)" stroke-width="1.2" opacity="0.45"/>
-      <rect x="${r.x + 6.5}" y="${r.y + 7.2}" width="6.5" height="3.8" rx="0.6" fill="#38bdf8" opacity="0.65" stroke="var(--ef-stroke)" stroke-width="0.45"/>`;
+      <rect x="${r.x + 6.5}" y="${r.y + 7.2}" width="6.5" height="3.8" rx="0.6" fill="#38bdf8" stroke="var(--ef-stroke)" stroke-width="0.45" class="${anim ? "ef-therm" : ""}"/>`;
   }
   if (r.kind === "sofa") {
     return `
@@ -33,33 +33,34 @@ const renderRoomDetails = (r) => {
       <rect x="${r.x + 15}" y="${r.y + 11.8}" width="14" height="4.8" rx="1.4" fill="var(--ef-stroke)" opacity="0.38"/>
       <rect x="${r.x + 16}" y="${r.y + 9.8}" width="12" height="2.8" rx="1" fill="var(--ef-stroke)" opacity="0.24"/>
       <line x1="${r.x + 13}" y1="${r.y + 18}" x2="${r.x + 13}" y2="${r.y + 9.5}" stroke="var(--ef-stroke)" stroke-width="0.8" opacity="0.45"/>
-      <polygon points="${r.x + 11.2},${r.y + 9.5} ${r.x + 14.8},${r.y + 9.5} ${r.x + 13.8},${r.y + 7} ${r.x + 12.2},${r.y + 7}" fill="#fbbf24" opacity="0.8"/>`;
+      <polygon points="${r.x + 11.2},${r.y + 9.5} ${r.x + 14.8},${r.y + 9.5} ${r.x + 13.8},${r.y + 7} ${r.x + 12.2},${r.y + 7}" fill="#fbbf24" class="${anim ? "ef-therm" : ""}"/>`;
   }
   return `
     <rect x="${r.x + 4.5}" y="${r.y + 11}" width="12.5" height="6.8" rx="1" fill="#e2e8f0" stroke="var(--ef-stroke)" stroke-width="0.65"/>
     <path d="M${r.x + 6.8} ${r.y + 12} v4.8 M${r.x + 9.4} ${r.y + 12} v4.8 M${r.x + 12} ${r.y + 12} v4.8 M${r.x + 14.6} ${r.y + 12} v4.8" stroke="var(--ef-stroke)" stroke-width="0.7" opacity="0.5"/>
-    <path d="M${r.x + 4.5} ${r.y + 15.5} h-2 v3.5" fill="none" stroke="#d97706" stroke-width="0.85" opacity="0.75"/>`;
+    <path d="M${r.x + 4.5} ${r.y + 15.5} h-2 v3.5" fill="none" stroke="#d97706" stroke-width="0.85" opacity="0.75"/>
+    ${anim ? `<path d="M${r.x + 7.5} ${r.y + 9.8} q1.2-2 0-3.5 M${r.x + 11} ${r.y + 9.8} q1.2-2 0-3.5 M${r.x + 14.5} ${r.y + 9.8} q1.2-2 0-3.5" fill="none" stroke="#f97316" stroke-width="0.85" stroke-linecap="round" class="ef-rad-heat"/>` : ""}`;
 };
 
-const renderRoom = (r, rm, idx) => {
+const renderRoom = (r, rm, idx, anim) => {
   const hue = rm ? roomHue(rm.status) : "var(--ef-room)";
   const glowOp = rm ? (rm.status === "crit" ? "0.42" : rm.status === "warn" ? "0.34" : "0.26") : "0.14";
   const leakCorner = rm?.status === "crit" || rm?.status === "warn";
 
   return `
     <rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="1" fill="var(--ef-house)"/>
-    <rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="1" fill="url(#ef-rg-${idx})" opacity="${glowOp}"/>
+    <rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="1" fill="url(#ef-rg-${idx})" opacity="${glowOp}" class="${anim && leakCorner ? "ef-therm" : ""}"/>
     <!-- Room ceiling ambient shadow & baseboard trim -->
     <rect x="${r.x}" y="${r.y}" width="${r.w}" height="2.2" fill="#000000" opacity="0.06"/>
     <line x1="${r.x}" y1="${r.y + r.h - 0.8}" x2="${r.x + r.w}" y2="${r.y + r.h - 0.8}" stroke="var(--ef-stroke)" stroke-width="0.7" opacity="0.25"/>
-    ${renderRoomDetails(r)}
+    ${renderRoomDetails(r, anim)}
     <!-- Double-glazed framed window with mullion, sill & glass reflection -->
     <rect x="${r.winX}" y="${r.y + 3}" width="10" height="8.5" rx="0.9" fill="#e0f2fe" stroke="var(--ef-stroke)" stroke-width="0.85"/>
     <polygon points="${r.winX + 1},${r.y + 3.8} ${r.winX + 6},${r.y + 3.8} ${r.winX + 2.2},${r.y + 10.6} ${r.winX + 1},${r.y + 10.6}" fill="#ffffff" opacity="0.68"/>
     <line x1="${r.winX + 5}" y1="${r.y + 3}" x2="${r.winX + 5}" y2="${r.y + 11.5}" stroke="var(--ef-stroke)" stroke-width="0.7"/>
     <line x1="${r.winX}" y1="${r.y + 7.2}" x2="${r.winX + 10}" y2="${r.y + 7.2}" stroke="var(--ef-stroke)" stroke-width="0.5" opacity="0.5"/>
     <line x1="${r.winX - 1.2}" y1="${r.y + 11.8}" x2="${r.winX + 11.2}" y2="${r.y + 11.8}" stroke="var(--ef-stroke)" stroke-width="1"/>
-    ${leakCorner ? `<circle cx="${r.x + r.w - 3.6}" cy="${r.y + 3.8}" r="1.9" fill="${hue}" stroke="#ffffff" stroke-width="0.6"/>` : ""}
+    ${leakCorner ? `<circle cx="${r.x + r.w - 3.6}" cy="${r.y + 3.8}" r="1.9" fill="${hue}" stroke="#ffffff" stroke-width="0.6" class="${anim ? "ef-therm" : ""}"/>` : ""}
   `;
 };
 
@@ -75,7 +76,12 @@ export const houseThermalArtSvg = (model, { width = 128, height = 74, animate = 
     </linearGradient>`;
   }).join("");
 
-  const roomsSvg = ROOM_SLOTS.map((r, i) => renderRoom(r, slots[i], i)).join("");
+  const roomsSvg = ROOM_SLOTS.map((r, i) => renderRoom(r, slots[i], i, animate)).join("");
+
+  const chimneySmoke = animate
+    ? `<circle cx="31.5" cy="4.2" r="2.2" fill="#94a3b8" class="ef-smoke"/>
+       <circle cx="33.5" cy="2.5" r="2.6" fill="#cbd5e1" class="ef-smoke d2"/>`
+    : "";
 
   const waves =
     animate && (model.measuringNow || model.status === "crit" || model.status === "warn")
@@ -113,7 +119,8 @@ export const houseThermalArtSvg = (model, { width = 128, height = 74, animate = 
     <ellipse cx="57" cy="73.2" rx="48" ry="1.8" fill="#000000" opacity="0.16"/>
     <ellipse cx="14.5" cy="68.5" rx="4.8" ry="4" fill="#15803d" opacity="0.72"/>
     <ellipse cx="11.5" cy="69.5" rx="3.5" ry="3" fill="#22c55e" opacity="0.75"/>
-    <!-- Brick chimney with mortar joints, flashing & stone cap -->
+    <!-- Brick chimney with mortar joints, flashing, stone cap & animated smoke puffs -->
+    ${chimneySmoke}
     <rect x="27" y="6.5" width="9" height="14.5" rx="0.8" fill="#9a3412" stroke="var(--ef-stroke)" stroke-width="0.85"/>
     <line x1="27" y1="10.5" x2="36" y2="10.5" stroke="#fed7aa" stroke-width="0.5" opacity="0.45"/>
     <line x1="27" y1="14.5" x2="36" y2="14.5" stroke="#fed7aa" stroke-width="0.5" opacity="0.45"/>

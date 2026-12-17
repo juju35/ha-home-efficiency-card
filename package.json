@@ -1,0 +1,19 @@
+{
+  "name": "ha-home-efficiency-card",
+  "version": "1.0.0",
+  "description": "Illustrated Lovelace cards for Home Assistant thermal efficiency: compares room cooling rates at similar outdoor delta-T with heating off to rank insulation performance.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs && node --check dist/home-efficiency-card.js",
+    "test": "node --test test/*.test.mjs",
+    "screenshots": "node scripts/screenshots.mjs"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "acorn": "^8.19.0",
+    "css-tree": "^3.2.1",
+    "playwright": "^1.65.1"
+  }
+}

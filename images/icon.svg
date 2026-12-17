@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-  <rect width="120" height="120" rx="26" fill="#edf6fb"/>
-  <path d="M18 58L60 22L102 58V96H18Z" fill="#ffffff" stroke="#475569" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M14 60L60 20L106 60" fill="none" stroke="#0284c7" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="28" y="56" width="28" height="30" rx="4" fill="#bbf7d0" stroke="#16a34a" stroke-width="2"/>
-  <rect x="64" y="56" width="28" height="30" rx="4" fill="#fed7aa" stroke="#d97706" stroke-width="2"/>
-  <path d="M74 48c3-5 0-9 3-14M82 48c3-5 0-9 3-14" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><circle cx="128" cy="128" r="128" fill="#0284c7" fill-opacity="0.16"/><path transform="translate(55 55) scale(6.083333333333333)" fill="#0284c7" d="M19 8C20.11 8 21 8.9 21 10V16.76C21.61 17.31 22 18.11 22 19C22 20.66 20.66 22 19 22C17.34 22 16 20.66 16 19C16 18.11 16.39 17.31 17 16.76V10C17 8.9 17.9 8 19 8M19 9C18.45 9 18 9.45 18 10V11H20V10C20 9.45 19.55 9 19 9M5 20V12H2L12 3L16.4 6.96C15.54 7.69 15 8.78 15 10V16C14.37 16.83 14 17.87 14 19L14.1 20H5Z"/></svg>

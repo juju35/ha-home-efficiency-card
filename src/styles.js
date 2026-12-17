@@ -36,6 +36,11 @@ export const STYLE = `
   .ink { color: color-mix(in srgb, var(--c) 68%, var(--primary-text-color)); }
 
   .hdr { position: relative; height: 90px; overflow: hidden; background: linear-gradient(180deg, var(--ef-wall) 0%, var(--ef-wall-b) 100%); }
+  .hdr::before {
+    content: ""; position: absolute; top: 12px; right: 14px; width: 22px; height: 22px; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle, rgba(251,191,36,.35) 0%, transparent 72%);
+  }
+  .hdr.night::before { background: radial-gradient(circle, rgba(226,232,240,.22) 0%, transparent 72%); }
   .hdr.night {
     --ef-wall: #1a232d;
     --ef-wall-b: #131a22;
@@ -46,13 +51,17 @@ export const STYLE = `
     --ef-stroke: #64748b;
     --ef-halo: rgba(0,0,0,.65);
   }
-  .hdr .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 7px; background: var(--ef-floor); }
-  .hdr .scene { position: absolute; right: 10px; bottom: 7px; }
+  .hdr .ground {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 8px;
+    background: repeating-linear-gradient(90deg, var(--ef-floor) 0 26px, color-mix(in srgb, var(--ef-stroke) 22%, var(--ef-floor)) 26px 27px);
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,.3);
+  }
+  .hdr .scene { position: absolute; right: 8px; bottom: 8px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.18)); }
   .hdr .scene.clickable { cursor: pointer; }
   .hdr .art-svg { display: block; }
-  .hdr .head { position: absolute; left: 14px; top: 10px; right: 132px; display: flex; align-items: flex-start; gap: 12px; min-width: 0; pointer-events: none; }
-  .hdr.has-btn .scene { right: 50px; }
-  .hdr.has-btn .head { right: 172px; }
+  .hdr .head { position: absolute; left: 14px; top: 10px; right: 144px; display: flex; align-items: flex-start; gap: 12px; min-width: 0; pointer-events: none; }
+  .hdr.has-btn .scene { right: 48px; }
+  .hdr.has-btn .head { right: 184px; }
   .hdr .head > .badge-icon { margin-top: 4px; pointer-events: auto; }
   .hdr .titles { flex: 1 1 auto; padding-top: 4px; }
   @container ef-card (max-width: 280px) {

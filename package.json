@@ -1,6 +1,6 @@
 {
   "name": "ha-home-efficiency-card",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Illustrated Lovelace cards for Home Assistant thermal efficiency: compares room cooling rates at similar outdoor delta-T with heating off to rank insulation performance.",
   "private": true,
   "type": "module",

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1 - 2026-12-17
+
+### Fixes
+
+- Replace the README header icon with the official tinted MDI badge (`mdi:home-thermometer`) matching the card family.
+- Document all animated envelope cooling states under **Screenshots -> Animations** in `README.md`.
+
 ## 1.0.0 - 2026-12-17
 
 ### Features

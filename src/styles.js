@@ -37,10 +37,10 @@ export const STYLE = `
 
   .hdr { position: relative; height: 90px; overflow: hidden; background: linear-gradient(180deg, var(--ef-wall) 0%, var(--ef-wall-b) 100%); }
   .hdr::before {
-    content: ""; position: absolute; top: 12px; right: 14px; width: 22px; height: 22px; border-radius: 50%; pointer-events: none;
-    background: radial-gradient(circle, rgba(251,191,36,.35) 0%, transparent 72%);
+    content: ""; position: absolute; inset: 0 0 8px 42%; pointer-events: none;
+    background: radial-gradient(ellipse at 90% 18%, rgba(251,191,36,.16) 0%, transparent 65%);
   }
-  .hdr.night::before { background: radial-gradient(circle, rgba(226,232,240,.22) 0%, transparent 72%); }
+  .hdr.night::before { background: radial-gradient(ellipse at 90% 18%, rgba(148,163,184,.12) 0%, transparent 65%); }
   .hdr.night {
     --ef-wall: #1a232d;
     --ef-wall-b: #131a22;

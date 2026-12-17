@@ -7,18 +7,21 @@
 [![Lint](https://github.com/juju35/ha-home-efficiency-card/actions/workflows/lint.yml/badge.svg)](https://github.com/juju35/ha-home-efficiency-card/actions/workflows/lint.yml)
 [![Release](https://img.shields.io/github/v/release/juju35/ha-home-efficiency-card)](https://github.com/juju35/ha-home-efficiency-card/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/juju35/ha-home-efficiency-card/blob/main/LICENSE)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/julienstep9)
 <!-- ha-marketplace:exclude-end -->
 
 <p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/images/icon.svg" alt="Home Efficiency Card" width="120"></p>
 
-Illustrated Lovelace cards for Home Assistant **thermal efficiency**: compare how fast each room cools down when heating is off (with windows closed), normalized for indoor-outdoor temperature difference (`°C/h @ 10 °C ΔT`) so rooms measured on different nights can be compared fairly at similar weather.
+Illustrated Lovelace cards for Home Assistant **thermal efficiency**: compare how fast each room cools down when heating is off (and windows are closed), normalized for indoor-outdoor temperature difference (`°C/h @ 10 °C ΔT`) so rooms measured on different nights can be compared fairly at similar weather.
+
+The cards work **autonomously** from Home Assistant history — point them at your room temperature sensors, thermostats (`climate`) and an outdoor temperature (or `weather`) entity, and they isolate valid heating-off segments, compute each room's thermal time constant `τ`, rank rooms by heat loss, and build the 30-day measurement strip automatically.
 
 [![Open your Home Assistant instance and open a repository inside the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=juju35&repository=ha-home-efficiency-card&category=plugin)
 
 | Card | Type | What it shows |
 |---|---|---|
-| [Home Efficiency](#home-efficiency) | `custom:home-efficiency-card` | Cross-section thermal house header, envelope score & grade (`A–F`), best/weakest room, normalized cooling bars and 30-day measurement strip. |
-| [Home Efficiency mini](#home-efficiency-mini) | `custom:home-efficiency-mini-card` | Compact thermal grade ring, average normalized cooling rate, best vs weakest room and zoom to the full card. |
+| [Home Efficiency](#home-efficiency) | `custom:home-efficiency-card` | Cross-section house envelope header, thermal grade (`A–E`), outdoor ΔT, best/weakest room, ranked cooling bars and 30-day measurement strip. |
+| [Home Efficiency mini](#home-efficiency-mini) | `custom:home-efficiency-mini-card` | Two lines with a circular thermal grade ring, average normalized cooling rate, best vs weakest room and zoom to the full card. |
 
 | Home Efficiency Card | Home Efficiency Mini Card |
 |---|---|
@@ -26,23 +29,83 @@ Illustrated Lovelace cards for Home Assistant **thermal efficiency**: compare ho
 
 ## Features
 
-- Two cards: **Home Efficiency** (`custom:home-efficiency-card`) and **Home Efficiency mini** (`custom:home-efficiency-mini-card`) with in-place zoom
-- **Fair weather-normalized comparison**: scans 30 days of Home Assistant history for periods where heating is `off`/`idle`, windows are closed and indoor-outdoor ΔT ≥ `min_delta_t` (`4 °C`), then normalizes cooling rate to `10 °C ΔT` and computes thermal time constant `τ`
-- **Room ranking**: sorts rooms from best insulated to fastest heat loss, flagging weak spots
-- **Illustrated 90 px header**: house thermal envelope colored by room performance with animated heat-loss waves while measuring cooling, adapting to day and night themes
-- **Auto-discovery & visual editor**: detects `climate.*` and indoor temperature sensors automatically when `rooms` is omitted, 22 languages, zero external dependencies
+- Two cards: **Home Efficiency** (`custom:home-efficiency-card`) and **Home Efficiency mini** (`custom:home-efficiency-mini-card`), the mini card opening the full card in place
+- **Illustrated 90 px header**: cross-section thermal house envelope with per-room tinting (green, amber or red by heat-loss tier) and animated heat-loss waves while actively measuring cooling; follows Home Assistant's light and dark themes (`illustration_theme` forces day or night)
+- **Weather-normalized room comparison**: isolates continuous segments from 30-day history where heating is `off`/`idle`, windows are closed, and indoor-outdoor `ΔT ≥ min_delta_t` (`4 °C` by default), then normalizes cooling rate to `10 °C ΔT` and derives thermal time constant `τ`
+- **Envelope score & ranking**: ranks rooms from best insulated to fastest heat loss, computes an overall `0–100` score and letter grade (`A`–`E`), and highlights rooms exceeding `warning_rate` or `critical_rate`
+- **30-day measurement strip**: dot-matrix timeline marking every day with valid heating-off measurements
+- Visual editor for both cards, `climate` / temperature auto-discovery, compact mode (`compact: true` or `home-efficiency-mini-card`), 22 languages (see [Translations](#translations)), single bundle with no external dependency
+
+## Supported integrations
+
+The cards work with any standard Home Assistant temperature, climate, window and weather entities:
+
+| Integration | What the cards use |
+|---|---|
+| [Sensor](https://www.home-assistant.io/integrations/sensor/) / [Weather](https://www.home-assistant.io/integrations/weather/) (built in) | Room temperature sensors and `outdoor_temperature` (or `weather_entity` temperature attribute) |
+| [Climate](https://www.home-assistant.io/integrations/climate/) / [Binary sensor](https://www.home-assistant.io/integrations/binary_sensor/) (built in) | Optional per-room `climate`, `window` contact sensors and global `heating_active` entity to keep only closed-window, heating-off segments |
+| [History](https://www.home-assistant.io/integrations/history/) / [Recorder](https://www.home-assistant.io/integrations/recorder/) (built in) | 30-day history (`history/history_during_period`) to extract cooling segments and compute normalized heat-loss rates automatically |
+
+## Prerequisites
+
+Home Assistant 2024.8 or later, indoor temperature sensors (or `climate` entities), an outdoor temperature source (`outdoor_temperature` or `weather_entity`), and the built-in [Recorder](https://www.home-assistant.io/integrations/recorder/) / [History](https://www.home-assistant.io/integrations/history/) integration.
+
+<!-- ha-marketplace:exclude-start -->
+## Installation
+
+### Via the Marketplace (recommended)
+
+Click the button below to add the repository directly:
+
+[![Add to the Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=juju35&repository=ha-home-efficiency-card&category=plugin)
+
+Then click **Install**, and reload your browser when the Marketplace asks you to.
+
+Or manually:
+
+1. Open **Settings → Marketplace → Add from link** (top right; this needs a GitHub account connected)
+2. Add `https://github.com/juju35/ha-home-efficiency-card` — Type: **Dashboard**
+3. Open **Home Efficiency Card** and click **Install**
+4. Clear your browser cache and refresh
+
+The Marketplace registers `/local/community/ha-home-efficiency-card/home-efficiency-card.js` for you.
+
+### Manual
+
+1. Download `home-efficiency-card.js` and the `home-efficiency-card.i18n.*.js` translation files from the [latest release](https://github.com/juju35/ha-home-efficiency-card/releases/latest)
+2. Copy them all to `/config/www/` (without the translation files, the cards show in English)
+3. Go to **Settings → Dashboards → Resources** → Add resource:
+   - URL: `/local/home-efficiency-card.js`
+   - Type: **JavaScript Module**
+4. Clear your browser cache and refresh
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 
+General options and thresholds are available in the visual editor; custom `rooms` lists can be configured in YAML (or left empty to auto-discover `climate.*` and indoor temperature sensors). The mini card exposes the same options because its zoom view opens the full card.
+
 ```yaml
+# Minimal (auto-discovers climate and indoor temperature sensors)
+type: custom:home-efficiency-card
+name: Thermal efficiency
+outdoor_temperature: sensor.outdoor_temperature
+```
+
+```yaml
+# Full example (with per-room thermostats and window contact sensors)
 type: custom:home-efficiency-card
 name: Thermal efficiency
 outdoor_temperature: sensor.outdoor_temperature
 heating_active: binary_sensor.boiler_active
+min_delta_t: 4
+min_segment_hours: 2
+warning_rate: 0.35
+critical_rate: 0.60
 rooms:
   - name: Living room
     temperature: sensor.living_room_temperature
     climate: climate.living_room
+    window: binary_sensor.living_room_window
   - name: Bedroom
     temperature: sensor.bedroom_temperature
     climate: climate.bedroom
@@ -50,20 +113,132 @@ rooms:
     temperature: sensor.veranda_temperature
 ```
 
+### Home Efficiency
+
+| Option | Default | Description |
+|---|---|---|
+| `name` | `"Thermal efficiency"` | Both: card title |
+| `rooms` | Auto-discovered | Both, YAML only: list of rooms (`name`, `temperature`, `climate`, `window`, optional static `cooling_rate`) |
+| `outdoor_temperature` | — | Both: outdoor temperature `sensor` (°C) |
+| `weather_entity` | — | Both: fallback `weather` entity when `outdoor_temperature` is omitted |
+| `heating_active` | — | Both: global boiler/heating `binary_sensor`, `switch` or `climate` |
+| `min_delta_t` | `4` | Both: minimum indoor-outdoor temperature difference (°C) required for a cooling segment |
+| `min_segment_hours` | `2` | Both: minimum heating-off segment duration (hours) |
+| `warning_rate` | `0.35` | Both: warning threshold (°C/h normalized at `10 °C ΔT`) |
+| `critical_rate` | `0.60` | Both: critical threshold (°C/h normalized at `10 °C ΔT`) |
+| `icon` | Home thermometer | Both: custom MDI icon (e.g. `mdi:home-thermometer`) |
+| `show_history` | `true` | Both: show the 30-day measurement dot-strip timeline |
+| `animations` | `true` | Both: animate heat-loss waves when measuring cooling |
+| `compact` | `false` | Full card: cap rooms to 4 and hide the 30-day strip |
+| `illustration_theme` | `auto` | Both: `auto` (follow Home Assistant's theme), `day` or `night` |
+| `language` | Home Assistant's | Both: override the card language (22 languages) |
+
+### Home Efficiency mini
+
+`custom:home-efficiency-mini-card` accepts all options above plus:
+
+| Option | Default | Description |
+|---|---|---|
+| `zoom` | `true` | Show the expand button in the top right to open the full card in place |
+
 ## Screenshots
 
-| Well insulated (light / dark) | Narrow | Dark card & mini | Measuring animation |
-|---|---|---|---|
-| <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/card-ok.png" alt="card ok" width="300"><br><img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/card-ok-dark.png" alt="card ok dark" width="300"> | <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/card-narrow.png" alt="card narrow" width="220"><br><img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/card-narrow-dark.png" alt="card narrow dark" width="220"> | <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/card-dark.png" alt="card dark" width="340"><br><img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/mini-card-dark.png" alt="mini card dark" width="340"><br><img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/mini-card-zoom-dark.png" alt="mini card zoom dark" width="340"> | <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/measuring.gif" alt="measuring animation" width="340"><br><img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/measuring-dark.gif" alt="measuring animation dark" width="340"> |
+### Animations
 
-<!-- ha-marketplace:exclude-start -->
-## Installation
+| State | Light | Dark |
+|---|---|---|
+| Active cooling measurement — heat-loss waves in the envelope header | <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/measuring.gif" alt="measuring animation" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/measuring-dark.gif" alt="measuring animation, dark" width="400"> |
 
-1. Open **Settings → Marketplace → Add from link**
-2. Add `https://github.com/juju35/ha-home-efficiency-card` — Type: **Dashboard**
-3. Open **Home Efficiency Card** and click **Install**
-<!-- ha-marketplace:exclude-end -->
+### Home Efficiency
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/card.png" alt="home efficiency card" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/card-dark.png" alt="home efficiency card, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/card-ok.png" alt="home efficiency card well insulated" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/card-ok-dark.png" alt="home efficiency card well insulated, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/card-narrow.png" alt="narrow card" width="240"> | <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/card-narrow-dark.png" alt="narrow card, dark" width="240"> |
+
+### Home Efficiency mini
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/mini-card.png" alt="mini card" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/mini-card-dark.png" alt="mini card, dark" width="380"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/mini-card-zoom.png" alt="mini card expanded" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/mini-card-zoom-dark.png" alt="mini card expanded, dark" width="400"> |
+
+## How it works
+
+- **Cooling segment detection**: over the last 30 days (`history/history_during_period`, cached 5 minutes), each room's temperature series is scanned for contiguous intervals lasting at least `min_segment_hours` where its `climate` (or `heating_active`) is `off`/`idle`, `window` is closed, no solar/heating warming spike (`> 0.25 °C`) occurs, and `T_in - T_out ≥ min_delta_t`.
+- **Weather normalization**: each segment's raw slope (`drop / hours`) is scaled to a reference `10 °C ΔT` (`rawRate * (10 / meanDeltaT)`) and weighted by segment duration. The thermal time constant `τ = meanDeltaT / rawRate` estimates how slowly the room cools.
+- **Scoring & more-info**: rooms are sorted from lowest normalized loss to highest; the overall average sets the envelope score (`10–99`) and grade (`A–E`). Tapping any room row or header illustration opens Home Assistant's `more-info` dialog.
+
+## Development
+
+```bash
+npm install
+npm run build        # bundles src/ into dist/home-efficiency-card.js (+ one translation file per language)
+npm run check        # builds and checks the card (run in CI)
+npm test             # unit tests (node --test)
+npm run screenshots  # renders the cards (and GIF animations, needs ffmpeg) with mock data into screenshots/
+```
+
+The source is split into ES modules under `src/` (entry `src/index.js`); `npm run build` assembles them (`scripts/bundle.mjs`) into the single file the Marketplace serves.
+
+`dist/` is not committed: `npm run build` creates it locally, CI builds it on every push, and the release workflow attaches the built files to the release, which is where the Marketplace installs it from. The screenshots are rendered by the **Screenshots** workflow on pull requests and committed to the pull request's branch as `juju35-screenshots[bot]`: do not edit or commit them by hand.
+
+### Releasing
+
+1. Bump `version` in `package.json` (and `package-lock.json`, with `npm install`)
+2. Add a `## <version>` section at the top of [CHANGELOG.md](https://github.com/juju35/ha-home-efficiency-card/blob/main/CHANGELOG.md)
+3. Merge a `feat` or `fix` pull request: the **Release** workflow builds the card, creates the tag and the GitHub release with the changelog sections as notes, and attaches `home-efficiency-card.js` and its translation files
+
+## Translations
+
+The cards auto-detect the language from your Home Assistant settings: the full locale when translated (`sr-Latn`), otherwise its base language (`fr-FR` → `fr`, `pt-BR` → `pt`, European Portuguese), otherwise English. Currently supported:
+
+| Language | Code |
+|---|---|
+| English | `en` |
+| Français | `fr` |
+| Deutsch | `de` |
+| Español | `es` |
+| Српски | `sr` |
+| Srpski (latinica) | `sr-Latn` |
+| Italiano | `it` |
+| Nederlands | `nl` |
+| Português (European; also used for `pt-BR`) | `pt` |
+| Polski | `pl` |
+| Română | `ro` |
+| Dansk | `da` |
+| Svenska | `sv` |
+| Български | `bg` |
+| Русский | `ru` |
+| Українська | `uk` |
+| Magyar | `hu` |
+| Slovenčina | `sk` |
+| Čeština | `cs` |
+| Slovenščina | `sl` |
+| Latviešu | `lv` |
+| Ελληνικά | `el` |
+
+To force a specific language:
+
+```yaml
+type: custom:home-efficiency-card
+outdoor_temperature: sensor.outdoor_temperature
+language: fr
+```
+
+Contributions for additional languages are welcome!
+
+## Credits
+
+Icons from [Material Design Icons](https://pictogrammers.com/library/mdi/).
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+[MIT](https://github.com/juju35/ha-home-efficiency-card/blob/main/LICENSE)
+
+## Support
+
+If you find this project useful, you can support its development:
+
+<a href="https://buymeacoffee.com/julienstep9"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="50"></a>

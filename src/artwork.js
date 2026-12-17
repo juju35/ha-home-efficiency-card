@@ -60,7 +60,7 @@ const renderRoom = (r, rm, idx, anim) => {
     <line x1="${r.winX + 5}" y1="${r.y + 3}" x2="${r.winX + 5}" y2="${r.y + 11.5}" stroke="var(--ef-stroke)" stroke-width="0.7"/>
     <line x1="${r.winX}" y1="${r.y + 7.2}" x2="${r.winX + 10}" y2="${r.y + 7.2}" stroke="var(--ef-stroke)" stroke-width="0.5" opacity="0.5"/>
     <line x1="${r.winX - 1.2}" y1="${r.y + 11.8}" x2="${r.winX + 11.2}" y2="${r.y + 11.8}" stroke="var(--ef-stroke)" stroke-width="1"/>
-    ${leakCorner ? `<circle cx="${r.x + r.w - 3.6}" cy="${r.y + 3.8}" r="1.9" fill="${hue}" stroke="#ffffff" stroke-width="0.6" class="${anim ? "ef-therm" : ""}"/>` : ""}
+    ${leakCorner ? `${anim ? `<circle cx="${r.x + r.w - 3.6}" cy="${r.y + 3.8}" r="2.1" fill="none" stroke="${hue}" stroke-width="1.1" class="ef-leak-ping"/>` : ""}<circle cx="${r.x + r.w - 3.6}" cy="${r.y + 3.8}" r="1.9" fill="${hue}" stroke="#ffffff" stroke-width="0.6" class="${anim ? "ef-therm" : ""}"/>` : ""}
   `;
 };
 
@@ -79,18 +79,28 @@ export const houseThermalArtSvg = (model, { width = 128, height = 74, animate = 
   const roomsSvg = ROOM_SLOTS.map((r, i) => renderRoom(r, slots[i], i, animate)).join("");
 
   const chimneySmoke = animate
-    ? `<circle cx="31.5" cy="4.2" r="2.2" fill="#94a3b8" class="ef-smoke"/>
-       <circle cx="33.5" cy="2.5" r="2.6" fill="#cbd5e1" class="ef-smoke d2"/>`
+    ? `<circle cx="31.5" cy="4.2" r="2.4" fill="#94a3b8" class="ef-smoke"/>
+       <circle cx="33.5" cy="2.5" r="2.8" fill="#cbd5e1" class="ef-smoke d2"/>`
     : "";
+
+  const atticFan = `
+    <circle cx="71" cy="19.5" r="4.2" fill="var(--ef-house)" stroke="var(--ef-stroke)" stroke-width="0.7" opacity="0.9"/>
+    <g class="${animate ? "ef-fan" : ""}" fill="var(--ef-stroke)" opacity="0.78">
+      <ellipse cx="71" cy="17.3" rx="0.9" ry="1.8"/>
+      <ellipse cx="71" cy="21.7" rx="0.9" ry="1.8"/>
+      <ellipse cx="68.8" cy="19.5" rx="1.8" ry="0.9"/>
+      <ellipse cx="73.2" cy="19.5" rx="1.8" ry="0.9"/>
+    </g>
+    <circle cx="71" cy="19.5" r="0.9" fill="var(--ef-accent)"/>
+  `;
 
   const waves =
     animate && (model.measuringNow || model.status === "crit" || model.status === "warn")
       ? `
       <g class="ef-waves">
-        <path d="M 101 38 Q 108 32 103 25" fill="none" stroke="url(#ef-heat-fade)" stroke-width="2" stroke-linecap="round" class="ef-w1"/>
-        <path d="M 108 42 Q 116 35 110 28" fill="none" stroke="url(#ef-heat-fade)" stroke-width="1.6" stroke-linecap="round" class="ef-w2"/>
-        <path d="M 101 58 Q 109 51 104 44" fill="none" stroke="url(#ef-heat-fade)" stroke-width="2" stroke-linecap="round" class="ef-w1"/>
-        <path d="M 108 62 Q 116 55 111 48" fill="none" stroke="url(#ef-heat-fade)" stroke-width="1.5" stroke-linecap="round" class="ef-w2"/>
+        <path d="M 100 38 Q 108 32 103 25" fill="none" stroke="url(#ef-heat-fade)" stroke-width="2.1" stroke-linecap="round" class="ef-w1"/>
+        <path d="M 107 44 Q 115 38 110 31" fill="none" stroke="url(#ef-heat-fade)" stroke-width="1.8" stroke-linecap="round" class="ef-w2"/>
+        <path d="M 100 58 Q 108 52 103 45" fill="none" stroke="url(#ef-heat-fade)" stroke-width="2.1" stroke-linecap="round" class="ef-w3"/>
       </g>
     `
       : "";
@@ -133,6 +143,7 @@ export const houseThermalArtSvg = (model, { width = 128, height = 74, animate = 
     <polygon points="22.5,26.5 57,10.5 91.5,26.5" fill="var(--ef-wall)" opacity="0.92"/>
     <line x1="57" y1="10.5" x2="57" y2="26.5" stroke="#92400e" stroke-width="1.4" opacity="0.72"/>
     <path d="M 44 21.5 L 57 16 L 70 21.5" fill="none" stroke="#92400e" stroke-width="1" opacity="0.5"/>
+    ${atticFan}
     <path d="M 23.5 26 Q 28 21.2 32.5 26 Q 37 21.2 41.5 26 Q 46 21.2 50.5 26 Q 55 21.2 59.5 26 Q 64 21.2 68.5 26 Q 73 21.2 77.5 26 Q 82 21.2 86.5 26 L 90.5 26 Z" fill="url(#ef-wool-g)" stroke="#d97706" stroke-width="0.85" opacity="0.92"/>
     <!-- Eaves fascia, copper soffit & rainwater downpipe -->
     <path d="M 9.5 28 L 57 4.2 L 104.5 28" fill="none" stroke="var(--ef-stroke)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>

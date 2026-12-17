@@ -147,7 +147,7 @@ rooms:
 
 | State | Light | Dark |
 |---|---|---|
-| Active cooling measurement — heat-loss waves in the envelope header | <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/measuring.gif" alt="measuring animation" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/measuring-dark.gif" alt="measuring animation, dark" width="400"> |
+| Active cooling measurement — spinning attic fan, chimney smoke, radiator convection and heat-loss waves | <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/measuring.gif" alt="measuring animation" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/measuring-dark.gif" alt="measuring animation, dark" width="400"> |
 
 ### Home Efficiency
 

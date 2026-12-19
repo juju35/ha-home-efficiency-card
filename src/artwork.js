@@ -172,3 +172,43 @@ export const ringGaugeSvg = (pct) => {
     <circle cx="20" cy="20" r="${r}" class="ring-val" stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}"/>
   </svg>`;
 };
+
+// Full-width neighbourhood behind the title: hills, round trees and drifting clouds; in frosty
+// weather (outdoor ≤ 2 °C) the hills turn white and snowflakes fall. Stars show in the dark theme.
+export const outdoorBackdropSvg = (model, { animate = true } = {}) => {
+  const frost = model.outdoorTempNow !== null && model.outdoorTempNow !== undefined && model.outdoorTempNow <= 2;
+  const tree = (x, r) =>
+    `<path d="M${x} 76v-${r + 4}" stroke="var(--ef-trunk)" stroke-width="1.6"/><circle cx="${x}" cy="${72 - r * 1.6}" r="${r}" fill="var(--ef-tree)"/>`;
+  const stars = [
+    [130, 5],
+    [204, 9],
+    [272, 3],
+    [336, 8],
+    [398, 4],
+    [446, 10],
+  ]
+    .map(([x, y], i) => `<circle class="${animate ? `ef-star${i % 2 ? " d2" : ""}` : ""}" cx="${x}" cy="${y}" r="${i % 3 ? 0.8 : 1.1}"/>`)
+    .join("");
+  const flakes = frost
+    ? `<g fill="#fff">${[
+        [300, 4],
+        [340, 18],
+        [380, 8],
+        [420, 26],
+        [455, 12],
+        [500, 2],
+        [560, 20],
+        [590, 6],
+      ]
+        .map(([x, y], i) => `<circle class="${animate ? `ef-flake f${i % 3}` : ""}" cx="${x}" cy="${y}" r="${i % 2 ? 1 : 1.4}"/>`)
+        .join("")}</g>`
+    : "";
+  return `<svg class="bg" viewBox="0 0 600 82" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+    <g class="ef-stars" fill="#fff">${stars}</g>
+    <g fill="var(--ef-cloud)"><g transform="translate(300 3) scale(.6)"><path class="${animate ? "ef-cloud" : ""}" d="M0 10a6 6 0 0 1 5-9 9 9 0 0 1 16 1 6 6 0 0 1 7 8Z"/></g><g transform="translate(406 2) scale(.8)"><path class="${animate ? "ef-cloud d2" : ""}" d="M0 6a4 4 0 0 1 3-6 6 6 0 0 1 11 1 4 4 0 0 1 5 5Z"/></g></g>
+    <path d="M0 68q80-18 170-6t170-8 150 4 110-2v26H0Z" fill="${frost ? "var(--ef-snow)" : "var(--ef-hill1)"}"/>
+    <g>${tree(220, 6)}${tree(232, 4.5)}${tree(352, 7)}${tree(420, 5)}${tree(432, 6.5)}</g>
+    <path d="M0 74q100-8 200-1t200-3 200 2v10H0Z" fill="${frost ? "var(--ef-snow2)" : "var(--ef-hill2)"}"/>
+    ${flakes}
+  </svg>`;
+};

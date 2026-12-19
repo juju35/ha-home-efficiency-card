@@ -102,7 +102,7 @@ for (const gif of gifs) {
   const clip = { x: 0, y: 0, width: gif.width + 32, height };
   const dir = mkdtempSync(join(tmpdir(), "ef-frames-"));
   const fps = 20;
-  const frames = 40;
+  const frames = 80; // 4 s loop: every header animation period divides 4 s
   for (let i = 0; i < frames; i++) {
     const n = await page.evaluate((t) => {
       const found = new Set();

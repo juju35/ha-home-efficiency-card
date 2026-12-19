@@ -12,9 +12,16 @@ export const STYLE = `
     --ef-idle: var(--secondary-text-color, #9e9e9e);
     --ef-tile: var(--secondary-background-color, rgba(127,127,127,.08));
     --ef-track: color-mix(in srgb, var(--primary-text-color) 12%, transparent);
-    --ef-wall: #eef5f9;
-    --ef-wall-b: #ddeaf2;
-    --ef-floor: #9fb8c9;
+    --ef-wall: #cfe6f6;
+    --ef-wall-b: #f1f5ee;
+    --ef-floor: #93a77f;
+    --ef-hill1: #d5e5c6;
+    --ef-hill2: #bcd6a4;
+    --ef-tree: #9cc08f;
+    --ef-trunk: #9c7b5c;
+    --ef-cloud: #ffffff;
+    --ef-snow: #f4f8fb;
+    --ef-snow2: #e6eef4;
     --ef-house: #ffffff;
     --ef-roof: #64748b;
     --ef-room: #cbd5e1;
@@ -42,15 +49,35 @@ export const STYLE = `
   }
   .hdr.night::before { background: radial-gradient(ellipse at 90% 18%, rgba(148,163,184,.12) 0%, transparent 65%); }
   .hdr.night {
-    --ef-wall: #1a232d;
-    --ef-wall-b: #131a22;
-    --ef-floor: #2c3c4c;
+    --ef-wall: #131c2b;
+    --ef-wall-b: #222a33;
+    --ef-floor: #2f3a33;
+    --ef-hill1: #24312d;
+    --ef-hill2: #1e2a24;
+    --ef-tree: #1b2722;
+    --ef-trunk: #2c2620;
+    --ef-cloud: #3c4a5a;
+    --ef-snow: #3d4a56;
+    --ef-snow2: #34404b;
     --ef-house: #212c38;
     --ef-roof: #334155;
     --ef-room: #475569;
     --ef-stroke: #64748b;
     --ef-halo: rgba(0,0,0,.65);
   }
+  .hdr .bg { position: absolute; left: 0; top: 0; width: 100%; height: 82px; }
+  .hdr .ef-stars { display: none; }
+  .hdr.night .ef-stars { display: inline; }
+  .ef-cloud { animation: ef-cloud 4s ease-in-out infinite; }
+  .ef-cloud.d2 { animation-delay: -2s; }
+  .ef-star { animation: ef-twinkle-star 2s ease-in-out infinite; }
+  .ef-star.d2 { animation-delay: -1s; }
+  .ef-flake { animation: ef-snow 4s linear infinite; }
+  .ef-flake.f1 { animation-delay: -1.33s; }
+  .ef-flake.f2 { animation-delay: -2.67s; }
+  @keyframes ef-cloud { 0%, 100% { transform: translateX(-12px); } 50% { transform: translateX(12px); } }
+  @keyframes ef-twinkle-star { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+  @keyframes ef-snow { 0% { opacity: 0; transform: translate(0, -4px); } 15% { opacity: .95; } 100% { opacity: 0; transform: translate(-8px, 60px); } }
   .hdr .ground {
     position: absolute; left: 0; right: 0; bottom: 0; height: 8px;
     background: repeating-linear-gradient(90deg, var(--ef-floor) 0 26px, color-mix(in srgb, var(--ef-stroke) 22%, var(--ef-floor)) 26px 27px);
@@ -108,11 +135,11 @@ export const STYLE = `
   .rbtn:hover { color: var(--primary-text-color); }
 
   .ef-w1 { animation: ef-drift 2s ease-out infinite; }
-  .ef-w2 { animation: ef-drift 2s ease-out .65s infinite; }
-  .ef-w3 { animation: ef-drift 2s ease-out 1.3s infinite; }
+  .ef-w2 { animation: ef-drift 2s ease-out -.65s infinite; }
+  .ef-w3 { animation: ef-drift 2s ease-out -1.3s infinite; }
   .ef-fan { transform-box: fill-box; transform-origin: center; animation: ef-spin 2s linear infinite; }
   .ef-smoke { animation: ef-smoke 2s ease-out infinite; }
-  .ef-smoke.d2 { animation-delay: 1s; }
+  .ef-smoke.d2 { animation-delay: -1s; }
   .ef-rad-heat { animation: ef-rise 2s ease-out infinite; }
   .ef-therm { animation: ef-glow 2s ease-in-out infinite; }
   .ef-leak-ping { transform-box: fill-box; transform-origin: center; animation: ef-ping 2s ease-out infinite; }

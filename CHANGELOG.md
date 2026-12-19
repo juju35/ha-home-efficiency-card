@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 - 2026-12-19
+
+### Features
+
+- Illustrated header moved outdoors: sky, hills, round trees and drifting clouds behind the house; frosty weather (outdoor ≤ 2 °C) turns the hills white with falling snowflakes; stars in the dark theme.
+- Header animations loop seamlessly over 4 s (negative delays, periods dividing 4 s); README GIFs now cover the full loop.
+
 ## 1.0.1 - 2026-12-17
 
 ### Fixes

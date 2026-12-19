@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // Cards: HomeEfficiencyCard and HomeEfficiencyMiniCard
 // ---------------------------------------------------------------------------
-import { houseThermalArtSvg, ringGaugeSvg } from "./artwork.js";
+import { houseThermalArtSvg, outdoorBackdropSvg, ringGaugeSvg } from "./artwork.js";
 import { efPlacePill, ICONS } from "./core.js";
 import {
   computeEfficiencyModel,
@@ -240,6 +240,7 @@ export class HomeEfficiencyBase extends HTMLElement {
 
     return `
       <div class="hdr${night}${closeBtn ? " has-btn" : ""}">
+        ${outdoorBackdropSvg(model, { animate })}
         <div class="scene${model.moreInfoEntity ? " clickable" : ""}"${entityAttr}>${houseThermalArtSvg(model, { animate })}</div>
         <div class="ground"></div>
         <div class="head">

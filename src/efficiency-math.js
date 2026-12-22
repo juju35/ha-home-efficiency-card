@@ -8,6 +8,7 @@ export const HOUR_MS = 3600000;
 export const HISTORY_DAYS = 30;
 export const DEFAULT_MIN_DELTA_T = 4;
 export const DEFAULT_MIN_SEGMENT_HOURS = 2;
+export const MAX_REBOUND = 0.25; // °C above the coldest point of a segment before it counts as warming up
 export const DEFAULT_WARN_RATE = 0.35; // °C/h normalized at 10°C indoor-outdoor delta
 export const DEFAULT_CRIT_RATE = 0.6;
 
@@ -116,21 +117,34 @@ export const analyzeRoomCooling = (roomCfg, hass, rowsByEntity, globalOpts) => {
 
   const validDayStarts = new Set();
   const segments = [];
-  let segStart = null;
-  let segPrev = null;
+  // A cooling segment runs from its warmest point to its coldest one. The rebound is measured from the coldest
+  // point, not from the previous reading: a 0.1 °C resolution sensor never jumps, however long it warms up.
+  let peak = null;
+  let low = null;
+  let deltaSum = 0;
+  let deltaN = 0;
+
+  const startAt = (pt, deltaT) => {
+    peak = pt;
+    low = { ...pt, meanDelta: deltaT };
+    deltaSum = deltaT;
+    deltaN = 1;
+  };
 
   const flushSegment = () => {
-    if (!segStart || !segPrev) return;
-    const hrs = (segPrev.ms - segStart.ms) / HOUR_MS;
-    const drop = segStart.n - segPrev.n;
-    if (hrs >= minSegHours && drop >= 0) {
-      const meanDelta = segStart.deltaSum / segStart.deltaN;
+    if (!peak) return;
+    const hrs = (low.ms - peak.ms) / HOUR_MS;
+    const drop = peak.n - low.n;
+    if (drop > 0 && hrs >= minSegHours) {
+      const { meanDelta } = low;
       const rawRate = drop / hrs;
       const normRate = meanDelta > 0 ? rawRate * (10 / meanDelta) : rawRate;
-      segments.push({ startMs: segStart.ms, endMs: segPrev.ms, hrs, drop, rawRate, normRate, meanDelta });
-      const d0 = new Date(segStart.ms);
+      segments.push({ startMs: peak.ms, endMs: low.ms, hrs, drop, rawRate, normRate, meanDelta });
+      const d0 = new Date(peak.ms);
       validDayStarts.add(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), d0.getUTCDate()));
     }
+    peak = null;
+    low = null;
   };
 
   for (const pt of tempSeries) {
@@ -143,19 +157,18 @@ export const analyzeRoomCooling = (roomCfg, hass, rowsByEntity, globalOpts) => {
       deltaT !== null &&
       deltaT >= minDeltaT;
 
-    const warmed = segPrev && pt.n - segPrev.n > 0.25;
-    if (coolingAllowed && !warmed) {
-      if (!segStart) segStart = { ...pt, deltaSum: deltaT, deltaN: 1 };
-      else {
-        segStart.deltaSum += deltaT;
-        segStart.deltaN += 1;
-      }
-      segPrev = pt;
-    } else {
+    if (!coolingAllowed) {
       flushSegment();
-      segStart = coolingAllowed ? { ...pt, deltaSum: deltaT, deltaN: 1 } : null;
-      segPrev = coolingAllowed ? pt : null;
+      continue;
     }
+    if (low && pt.n - low.n > MAX_REBOUND) flushSegment();
+    if (!peak || pt.n >= peak.n) {
+      startAt(pt, deltaT);
+      continue;
+    }
+    deltaSum += deltaT;
+    deltaN += 1;
+    if (pt.n < low.n) low = { ...pt, meanDelta: deltaSum / deltaN };
   }
   flushSegment();
 

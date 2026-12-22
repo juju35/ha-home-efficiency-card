@@ -166,7 +166,7 @@ rooms:
 
 ## How it works
 
-- **Cooling segment detection**: over the last 30 days (`history/history_during_period`, cached 5 minutes), each room's temperature series is scanned for contiguous intervals lasting at least `min_segment_hours` where its `climate` (or `heating_active`) is `off`/`idle`, `window` is closed, no solar/heating warming spike (`> 0.25 °C`) occurs, and `T_in - T_out ≥ min_delta_t`.
+- **Cooling segment detection**: over the last 30 days (`history/history_during_period`, cached 5 minutes), each room's temperature series is scanned for contiguous intervals lasting at least `min_segment_hours` where its `climate` (or `heating_active`) is `off`/`idle`, `window` is closed, the temperature has not climbed back more than `0.25 °C` above its lowest point (solar gain or heating, however slowly it rises), and `T_in - T_out ≥ min_delta_t`.
 - **Weather normalization**: each segment's raw slope (`drop / hours`) is scaled to a reference `10 °C ΔT` (`rawRate * (10 / meanDeltaT)`) and weighted by segment duration. The thermal time constant `τ = meanDeltaT / rawRate` estimates how slowly the room cools.
 - **Scoring & more-info**: rooms are sorted from lowest normalized loss to highest; the overall average sets the envelope score (`10–99`) and grade (`A–E`). Tapping any room row or header illustration opens Home Assistant's `more-info` dialog.
 

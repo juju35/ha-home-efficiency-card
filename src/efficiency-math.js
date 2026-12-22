@@ -8,6 +8,8 @@ export const HOUR_MS = 3600000;
 export const HISTORY_DAYS = 30;
 export const DEFAULT_MIN_DELTA_T = 4;
 export const DEFAULT_MIN_SEGMENT_HOURS = 2;
+export const MAX_REBOUND = 0.25; // °C above the coldest point of a segment before it counts as warming up
+export const STEADY_FACTOR = 3; // times slower than the steps after it: the room was held at its temperature
 export const DEFAULT_WARN_RATE = 0.35; // °C/h normalized at 10°C indoor-outdoor delta
 export const DEFAULT_CRIT_RATE = 0.6;
 
@@ -97,6 +99,20 @@ export const discoverEfficiencyRooms = (hass) => {
   return rooms.slice(0, 8);
 };
 
+// Where the cooling of a segment really starts. Home Assistant only records changes: a room held at 18.2 °C all day has
+// one reading in the morning and the next in the evening, once the heating is off. A step far slower than the ones after
+// it (a room cools fastest at first) is that steady time, left out; an evenly slow room keeps its whole segment.
+export const coolingStart = (readings) => {
+  const lows = readings.filter((p, i) => i === 0 || readings.slice(0, i).every((q) => p.n < q.n));
+  const pace = lows.slice(1).map((p, i) => (p.ms - lows[i].ms) / (lows[i].n - p.n));
+  let from = 0;
+  for (let i = 0; i < pace.length - 2; i++) {
+    const rest = pace.slice(i + 1).sort((x, y) => x - y);
+    if (pace[i] > STEADY_FACTOR * rest[Math.floor(rest.length / 2)]) from = i + 1;
+  }
+  return lows[from];
+};
+
 export const analyzeRoomCooling = (roomCfg, hass, rowsByEntity, globalOpts) => {
   const { outdoorSeries, globalHeatSeries, outdoorTempNow, minDeltaT, minSegHours } = globalOpts;
   const states = hass?.states || {};
@@ -116,21 +132,35 @@ export const analyzeRoomCooling = (roomCfg, hass, rowsByEntity, globalOpts) => {
 
   const validDayStarts = new Set();
   const segments = [];
-  let segStart = null;
-  let segPrev = null;
+  // A cooling segment runs from its warmest point to its coldest one. The rebound is measured from the coldest
+  // point, not from the previous reading: a 0.1 °C resolution sensor never jumps, however long it warms up.
+  let readings = [];
+  let peak = null;
+  let low = null;
+
+  const startAt = (pt) => {
+    readings = [pt];
+    peak = pt;
+    low = pt;
+  };
 
   const flushSegment = () => {
-    if (!segStart || !segPrev) return;
-    const hrs = (segPrev.ms - segStart.ms) / HOUR_MS;
-    const drop = segStart.n - segPrev.n;
-    if (hrs >= minSegHours && drop >= 0) {
-      const meanDelta = segStart.deltaSum / segStart.deltaN;
+    if (!peak) return;
+    const start = coolingStart(readings);
+    const hrs = (low.ms - start.ms) / HOUR_MS;
+    const drop = start.n - low.n;
+    if (drop > 0 && hrs >= minSegHours) {
+      const within = readings.filter((p) => p.ms >= start.ms && p.ms <= low.ms);
+      const meanDelta = within.reduce((sum, p) => sum + p.deltaT, 0) / within.length;
       const rawRate = drop / hrs;
       const normRate = meanDelta > 0 ? rawRate * (10 / meanDelta) : rawRate;
-      segments.push({ startMs: segStart.ms, endMs: segPrev.ms, hrs, drop, rawRate, normRate, meanDelta });
-      const d0 = new Date(segStart.ms);
+      segments.push({ startMs: start.ms, endMs: low.ms, hrs, drop, rawRate, normRate, meanDelta });
+      const d0 = new Date(start.ms);
       validDayStarts.add(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), d0.getUTCDate()));
     }
+    readings = [];
+    peak = null;
+    low = null;
   };
 
   for (const pt of tempSeries) {
@@ -143,19 +173,17 @@ export const analyzeRoomCooling = (roomCfg, hass, rowsByEntity, globalOpts) => {
       deltaT !== null &&
       deltaT >= minDeltaT;
 
-    const warmed = segPrev && pt.n - segPrev.n > 0.25;
-    if (coolingAllowed && !warmed) {
-      if (!segStart) segStart = { ...pt, deltaSum: deltaT, deltaN: 1 };
-      else {
-        segStart.deltaSum += deltaT;
-        segStart.deltaN += 1;
-      }
-      segPrev = pt;
-    } else {
+    if (!coolingAllowed) {
       flushSegment();
-      segStart = coolingAllowed ? { ...pt, deltaSum: deltaT, deltaN: 1 } : null;
-      segPrev = coolingAllowed ? pt : null;
+      continue;
     }
+    if (low && pt.n - low.n > MAX_REBOUND) flushSegment();
+    if (!peak || pt.n >= peak.n) {
+      startAt({ ...pt, deltaT });
+      continue;
+    }
+    readings.push({ ...pt, deltaT });
+    if (pt.n < low.n) low = readings.at(-1);
   }
   flushSegment();
 

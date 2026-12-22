@@ -91,6 +91,62 @@ test("computes normalized cooling rate across heating-off segments and ranks roo
   assert.equal(model.validDayCount, 1);
 });
 
+test("splits the heating cycles of a 0.1 °C resolution sensor that never jumps (#5)", () => {
+  const t0 = NOW - 2 * DAY;
+  const row = (tenths, ms) => ({ s: (tenths / 10).toFixed(1), lu: Math.floor(ms / 1000) });
+  const rows = [];
+  // Each day: 5 h from 18.2 to 16.0 °C (0.44 °C/h), then the heating slowly brings it back, 0.1 °C at a time; the last climb ends above the first reading.
+  for (let day = 0; day < 2; day++) {
+    const start = t0 + day * DAY;
+    for (let i = 0; i <= 22; i++) rows.push(row(182 - i, start + (i * 5 * HOUR) / 22));
+    for (let i = 1; i <= 21 + day * 3; i++) rows.push(row(160 + i, start + 5 * HOUR + i * 0.75 * HOUR));
+  }
+  const model = computeEfficiencyModel(
+    hassOf({ "weather.home": st("cloudy", { temperature: 7.1 }), "sensor.netatmo": st(18.4) }),
+    { weather_entity: "weather.home", min_delta_t: 2, min_segment_hours: 1, rooms: [{ name: "Living", temperature: "sensor.netatmo" }] },
+    { "sensor.netatmo": rows },
+    NOW,
+  );
+  assert.equal(model.rooms[0].rawRate, 0.44);
+  assert.equal(model.rooms[0].normRate, 0.44); // mean delta T is 10 °C
+  assert.equal(model.rooms[0].sampleHours, 10);
+  assert.equal(model.validDayCount, 2);
+});
+
+test("the hours held at a steady temperature before the cooling are left out", () => {
+  const t0 = NOW - 2 * DAY;
+  const rate = (readings) => {
+    const model = computeEfficiencyModel(
+      hassOf({ "weather.home": st("cloudy", { temperature: 7 }), "sensor.t": st(18) }),
+      { weather_entity: "weather.home", min_delta_t: 2, min_segment_hours: 1, rooms: [{ name: "Living", temperature: "sensor.t" }] },
+      { "sensor.t": readings.map(([h, v]) => ({ s: v.toFixed(1), lu: Math.floor((t0 + h * HOUR) / 1000) })) },
+      NOW,
+    );
+    return model.rooms[0];
+  };
+  // 18.2 °C from 9:00 to 22:00 is one reading, then 0.1 °C every quarter of an hour (0.4 °C/h).
+  const evening = Array.from({ length: 20 }, (_, i) => [22 + i / 4, 18.1 - i / 10]);
+  assert.equal(rate([[9, 18.2], ...evening]).rawRate, 0.4);
+  // A last flicker of the thermostat in the afternoon does not bring the steady hours back.
+  assert.equal(rate([[9, 18.3], [14, 18.2], ...evening]).rawRate, 0.4);
+  // A well insulated room, evenly slow, keeps all its hours.
+  const slow = rate([[0, 20], [3, 19.9], [6, 19.8], [10, 19.7], [14, 19.6]]);
+  assert.deepEqual([slow.sampleHours, slow.rawRate], [14, 0.03]);
+});
+
+test("a small rebound does not cut a cooling segment, and its tail is not counted", () => {
+  const t0 = NOW - DAY;
+  const at = (s, h) => ({ s, lu: Math.floor((t0 + h * HOUR) / 1000) });
+  const model = computeEfficiencyModel(
+    hassOf({ "weather.home": st("cloudy", { temperature: 5 }), "sensor.t": st(18.2) }),
+    { weather_entity: "weather.home", rooms: [{ name: "Living", temperature: "sensor.t" }] },
+    { "sensor.t": [at("20.0", 0), at("19.0", 2), at("19.2", 2.5), at("18.0", 4), at("18.1", 7), at("18.2", 9)] },
+    NOW,
+  );
+  assert.equal(model.rooms[0].rawRate, 0.5);
+  assert.equal(model.rooms[0].sampleHours, 4);
+});
+
 test("ignores cooling periods when window is open or heating is active", () => {
   const t0 = NOW - DAY;
   const rows = {

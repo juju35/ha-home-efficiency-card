@@ -113,6 +113,27 @@ test("splits the heating cycles of a 0.1 °C resolution sensor that never jumps 
   assert.equal(model.validDayCount, 2);
 });
 
+test("the hours held at a steady temperature before the cooling are left out", () => {
+  const t0 = NOW - 2 * DAY;
+  const rate = (readings) => {
+    const model = computeEfficiencyModel(
+      hassOf({ "weather.home": st("cloudy", { temperature: 7 }), "sensor.t": st(18) }),
+      { weather_entity: "weather.home", min_delta_t: 2, min_segment_hours: 1, rooms: [{ name: "Living", temperature: "sensor.t" }] },
+      { "sensor.t": readings.map(([h, v]) => ({ s: v.toFixed(1), lu: Math.floor((t0 + h * HOUR) / 1000) })) },
+      NOW,
+    );
+    return model.rooms[0];
+  };
+  // 18.2 °C from 9:00 to 22:00 is one reading, then 0.1 °C every quarter of an hour (0.4 °C/h).
+  const evening = Array.from({ length: 20 }, (_, i) => [22 + i / 4, 18.1 - i / 10]);
+  assert.equal(rate([[9, 18.2], ...evening]).rawRate, 0.4);
+  // A last flicker of the thermostat in the afternoon does not bring the steady hours back.
+  assert.equal(rate([[9, 18.3], [14, 18.2], ...evening]).rawRate, 0.4);
+  // A well insulated room, evenly slow, keeps all its hours.
+  const slow = rate([[0, 20], [3, 19.9], [6, 19.8], [10, 19.7], [14, 19.6]]);
+  assert.deepEqual([slow.sampleHours, slow.rawRate], [14, 0.03]);
+});
+
 test("a small rebound does not cut a cooling segment, and its tail is not counted", () => {
   const t0 = NOW - DAY;
   const at = (s, h) => ({ s, lu: Math.floor((t0 + h * HOUR) / 1000) });

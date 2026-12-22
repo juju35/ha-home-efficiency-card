@@ -9,6 +9,7 @@ export const HISTORY_DAYS = 30;
 export const DEFAULT_MIN_DELTA_T = 4;
 export const DEFAULT_MIN_SEGMENT_HOURS = 2;
 export const MAX_REBOUND = 0.25; // °C above the coldest point of a segment before it counts as warming up
+export const STEADY_FACTOR = 3; // times slower than the steps after it: the room was held at its temperature
 export const DEFAULT_WARN_RATE = 0.35; // °C/h normalized at 10°C indoor-outdoor delta
 export const DEFAULT_CRIT_RATE = 0.6;
 
@@ -98,6 +99,20 @@ export const discoverEfficiencyRooms = (hass) => {
   return rooms.slice(0, 8);
 };
 
+// Where the cooling of a segment really starts. Home Assistant only records changes: a room held at 18.2 °C all day has
+// one reading in the morning and the next in the evening, once the heating is off. A step far slower than the ones after
+// it (a room cools fastest at first) is that steady time, left out; an evenly slow room keeps its whole segment.
+export const coolingStart = (readings) => {
+  const lows = readings.filter((p, i) => i === 0 || readings.slice(0, i).every((q) => p.n < q.n));
+  const pace = lows.slice(1).map((p, i) => (p.ms - lows[i].ms) / (lows[i].n - p.n));
+  let from = 0;
+  for (let i = 0; i < pace.length - 2; i++) {
+    const rest = pace.slice(i + 1).sort((x, y) => x - y);
+    if (pace[i] > STEADY_FACTOR * rest[Math.floor(rest.length / 2)]) from = i + 1;
+  }
+  return lows[from];
+};
+
 export const analyzeRoomCooling = (roomCfg, hass, rowsByEntity, globalOpts) => {
   const { outdoorSeries, globalHeatSeries, outdoorTempNow, minDeltaT, minSegHours } = globalOpts;
   const states = hass?.states || {};
@@ -119,30 +134,31 @@ export const analyzeRoomCooling = (roomCfg, hass, rowsByEntity, globalOpts) => {
   const segments = [];
   // A cooling segment runs from its warmest point to its coldest one. The rebound is measured from the coldest
   // point, not from the previous reading: a 0.1 °C resolution sensor never jumps, however long it warms up.
+  let readings = [];
   let peak = null;
   let low = null;
-  let deltaSum = 0;
-  let deltaN = 0;
 
-  const startAt = (pt, deltaT) => {
+  const startAt = (pt) => {
+    readings = [pt];
     peak = pt;
-    low = { ...pt, meanDelta: deltaT };
-    deltaSum = deltaT;
-    deltaN = 1;
+    low = pt;
   };
 
   const flushSegment = () => {
     if (!peak) return;
-    const hrs = (low.ms - peak.ms) / HOUR_MS;
-    const drop = peak.n - low.n;
+    const start = coolingStart(readings);
+    const hrs = (low.ms - start.ms) / HOUR_MS;
+    const drop = start.n - low.n;
     if (drop > 0 && hrs >= minSegHours) {
-      const { meanDelta } = low;
+      const within = readings.filter((p) => p.ms >= start.ms && p.ms <= low.ms);
+      const meanDelta = within.reduce((sum, p) => sum + p.deltaT, 0) / within.length;
       const rawRate = drop / hrs;
       const normRate = meanDelta > 0 ? rawRate * (10 / meanDelta) : rawRate;
-      segments.push({ startMs: peak.ms, endMs: low.ms, hrs, drop, rawRate, normRate, meanDelta });
-      const d0 = new Date(peak.ms);
+      segments.push({ startMs: start.ms, endMs: low.ms, hrs, drop, rawRate, normRate, meanDelta });
+      const d0 = new Date(start.ms);
       validDayStarts.add(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), d0.getUTCDate()));
     }
+    readings = [];
     peak = null;
     low = null;
   };
@@ -163,12 +179,11 @@ export const analyzeRoomCooling = (roomCfg, hass, rowsByEntity, globalOpts) => {
     }
     if (low && pt.n - low.n > MAX_REBOUND) flushSegment();
     if (!peak || pt.n >= peak.n) {
-      startAt(pt, deltaT);
+      startAt({ ...pt, deltaT });
       continue;
     }
-    deltaSum += deltaT;
-    deltaN += 1;
-    if (pt.n < low.n) low = { ...pt, meanDelta: deltaSum / deltaN };
+    readings.push({ ...pt, deltaT });
+    if (pt.n < low.n) low = readings.at(-1);
   }
   flushSegment();
 

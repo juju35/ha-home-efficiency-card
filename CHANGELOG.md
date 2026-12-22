@@ -6,6 +6,7 @@
 
 - Rooms whose sensor reports every 0.1 °C step (Netatmo, for example) get a cooling rate: a room warming up slowly now ends the cooling segment, measured from its coldest point. Before, only a jump of more than 0.25 °C between two readings did, so days of heating and cooling were merged into one segment, which was dropped or gave a rate far too low (#5).
 - A cooling segment runs from its warmest to its coldest point, so the hours spent warming up no longer lower the rate of the other sensors either. Rates measured by earlier versions can go up.
+- The hours a room is held at a steady temperature before it cools, which Home Assistant records as a single reading, are left out of the segment.
 
 ## 1.1.0 - 2026-12-19
 

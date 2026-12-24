@@ -283,3 +283,27 @@ test("the card reads the action of its thermostats and unfolds Why? (#12)", asyn
   card._onOutside();
   assert.doesNotMatch(card.shadowRoot.innerHTML, /class="why-box"/);
 });
+
+test("a heating cycle, an unknown state or an open window between two readings ends the rest (#12)", () => {
+  const { at } = COOLING;
+  const room = { heating_active: "binary_sensor.valve", window: "binary_sensor.window" };
+  const off = [{ s: "off", lu: at(-1) }];
+  const cut = (s) => [...off, { s, lu: at(2.5) }, { s: "off", lu: at(3.5) }];
+  const hours = (valve, window) => roomOf(room, { "binary_sensor.valve": valve, "binary_sensor.window": window }, { min_segment_hours: 1 }).measuredHours;
+  assert.equal(hours(off, off), 6);
+  // 0-2 h and 4-6 h are kept, the two hours around the cut are not
+  assert.equal(hours(cut("on"), off), 4);
+  assert.equal(hours(cut("unavailable"), off), 4);
+  assert.equal(hours(off, cut("on")), 4);
+  // The same state reported again is no cut
+  assert.equal(hours(cut("off"), cut("off")), 6);
+});
+
+test("the hours measured are on the row of a room, not those of a static cooling_rate (#12)", () => {
+  const card = new HomeEfficiencyCard();
+  card.setConfig({ weather_entity: "weather.home", rooms: [{ name: "Room", temperature: "sensor.t" }, { name: "Static", cooling_rate: 0.2 }] });
+  card._history.rowsByEntity = { "sensor.t": COOLING.temp };
+  card.hass = hassOf({ "weather.home": st("cloudy", { temperature: 5 }), "sensor.t": st(18) });
+  assert.match(card.shadowRoot.innerHTML, /<span>Room<\/span><small>6 h<\/small>/);
+  assert.match(card.shadowRoot.innerHTML, /<span>Static<\/span><\/span>/);
+});

@@ -63,11 +63,13 @@ const heatingAt = (series, ms, configured) => {
   return heatingOf(valueAt(series, ms).s);
 };
 
+const isWindowClosed = (value) => ["off", "closed", "false", "0"].includes(value.toLowerCase());
+
 const isWindowClosedAt = (winSeries, ms) => {
   if (!winSeries.length) return true;
   const p = valueAt(winSeries, ms);
   if (!p) return true;
-  return ["off", "closed", "false", "0"].includes(p.s.toLowerCase());
+  return isWindowClosed(p.s);
 };
 
 const isHeatingStateOff = (s) => heatingOf(s?.attributes?.hvac_action || s?.state) === "off";
@@ -194,7 +196,20 @@ export const analyzeRoomCooling = (roomCfg, hass, rowsByEntity, globalOpts) => {
     low = null;
   };
 
+  // A heating cycle or an open window between two readings ends the rest too: a sensor that only reports changes can stay
+  // silent for hours.
+  const breaks = [
+    ...(heatId ? heatSeries.filter((p) => heatingOf(p.s) !== "off") : []),
+    ...winSeries.filter((p) => !isWindowClosed(p.s)),
+  ]
+    .map((p) => p.ms)
+    .sort((a, b) => a - b);
+  let nextBreak = 0;
+
   for (const pt of tempSeries) {
+    const passed = nextBreak;
+    while (nextBreak < breaks.length && breaks[nextBreak] <= pt.ms) nextBreak++;
+    if (nextBreak > passed) flushSegment();
     const outPt = valueAt(outdoorSeries, pt.ms);
     const outTemp = outPt?.n ?? outdoorTempNow;
     const deltaT = outTemp !== null ? pt.n - outTemp : null;
@@ -249,6 +264,7 @@ export const analyzeRoomCooling = (roomCfg, hass, rowsByEntity, globalOpts) => {
     normRate: normRate !== null ? Math.round(normRate * 100) / 100 : null,
     tauHours: rawRate && meanDelta ? Math.round(meanDelta / rawRate) : normRate > 0 ? Math.round(10 / normRate) : null,
     sampleHours: Math.round(sampleHours * 10) / 10,
+    measuredHours: segments.length ? Math.round(sampleHours) : null,
     measuringNow,
     why: normRate === null && rowsByEntity ? whyNoResult({ tempSeries, outdoorSeries, outdoorTempNow, heatSeries, heatId, winSeries, minDeltaT, nowMs }) : [],
     validDayStarts,

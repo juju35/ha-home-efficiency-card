@@ -168,7 +168,8 @@ rooms:
 ## How it works
 
 - **Cooling segment detection**: over the last 30 days (`history/history_during_period`, cached 5 minutes), each room's temperature series is scanned for contiguous intervals lasting at least `min_segment_hours` where its `climate` (or `heating_active`) is `off`/`idle`, `window` is closed, the temperature has not climbed back more than `0.25 °C` above its lowest point (solar gain or heating, however slowly it rises), and `T_in - T_out ≥ min_delta_t`.
-- **Heating state**: a thermostat is read by its action (`hvac_action`: `idle`, `heating`), not by its mode; without an action, only `off` counts as a rest. A time when the state of the heating is not known is never measured.
+- **Heating state**: a thermostat is read by its action (`hvac_action`: `idle`, `heating`), not by its mode; without an action, only `off` counts as a rest. A time when the state of the heating is not known is never measured. A heating cycle or an open window ends the segment, even between two temperature readings.
+- **Hours measured**: shown next to the name of each room, to tell how much its rate rests on.
 - **Why?**: a room without a result unfolds the hours lost to each cause since its first reading: heating on, heating state unknown, window open, gap below `min_delta_t`, rest shorter than `min_segment_hours`.
 - **Start of the cooling**: the time a room is held at a steady temperature before it cools is left out, so the slope is the one of the cooling alone.
 - **Weather normalization**: each segment's raw slope (`drop / hours`) is scaled to a reference `10 °C ΔT` (`rawRate * (10 / meanDeltaT)`) and weighted by segment duration. The thermal time constant `τ = meanDeltaT / rawRate` estimates how slowly the room cools.

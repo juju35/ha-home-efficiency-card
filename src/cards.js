@@ -329,11 +329,13 @@ export class HomeEfficiencyBase extends HTMLElement {
       const pct = rm.normRate !== null ? Math.min(100, Math.max(10, Math.round((rm.normRate / maxRate) * 100))) : 0;
       const rateTxt = rm.normRate !== null ? `${fmtNum(rm.normRate, 2, locale)} °C/h` : "—";
       const click = rm.moreInfoEntity ? ` data-act="more-info" data-entity="${esc(rm.moreInfoEntity)}" role="button" tabindex="0"` : "";
-      const kept = rm.normRate !== null ? ` title="${esc(this._tr("kept_hours", { n: fmtNum(rm.sampleHours, 0, locale) }))}"` : "";
+      const n = rm.measuredHours !== null ? fmtNum(rm.measuredHours, 0, locale) : "";
+      const kept = n ? ` title="${esc(this._tr("kept_hours", { n }))}"` : "";
+      const hours = n ? `<small>${esc(this._tr("hours", { n }))}</small>` : "";
       if (rm.why.length) return this._renderWhy(rm, locale);
       return `
         <div class="rm-row${rm.moreInfoEntity ? " clickable" : ""}"${click}${kept}>
-          <span class="rm-name">${esc(rm.name)}</span>
+          <span class="rm-name"><span>${esc(rm.name)}</span>${hours}</span>
           <div class="rm-bar"><div class="rm-fill ${rm.status}" style="width:${pct}%"></div></div>
           <span class="rm-rate">${esc(rateTxt)}</span>
         </div>

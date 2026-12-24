@@ -6,10 +6,12 @@
 - **Heating of each room**: `heating_active` on a room of `rooms`, before its thermostat and the global one (#12).
 - **Thermostats**: their action (`hvac_action`: idle, heating) is read from the history, so a room left in `auto` or `heat` is measured while it rests (#12).
 - **Why?** on a room without a result: the hours lost to each cause — heating on, window open, indoor-outdoor gap too small, rest too short, history missing (#12).
-- The hours measured in a room are in the tooltip of its row (#12).
+- The hours measured in a room are shown next to its name (#12).
 
 ### Fixes
 - A heating entity whose state is not known, or that has no history, is no longer taken for heating off.
+- A heating cycle, an unknown heating state or an open window between two temperature readings ends the cooling segment. Before, only the state at each reading counted, so these hours were measured as a rest (#12).
+- Narrow card: the rates of the rooms no longer run out of their tile.
 
 ## 1.1.1 - 2026-12-22
 

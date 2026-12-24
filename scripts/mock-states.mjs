@@ -9,6 +9,9 @@ export const states = {
   "sensor.bedroom_temperature": st(18.8, { unit_of_measurement: "°C", device_class: "temperature", friendly_name: "Bedroom" }),
   "sensor.office_temperature": st(19.1, { unit_of_measurement: "°C", device_class: "temperature", friendly_name: "Office" }),
   "sensor.veranda_temperature": st(17.4, { unit_of_measurement: "°C", device_class: "temperature", friendly_name: "Attic loft" }),
+  "sensor.guest_temperature": st(20.1, { unit_of_measurement: "°C", device_class: "temperature", friendly_name: "Guest room" }),
+  "climate.guest": st("auto", { hvac_action: "heating", current_temperature: 20.1 }),
+  "binary_sensor.guest_window": st("off"),
   "climate.living_room": st("off", { hvac_action: "idle", current_temperature: 19.6 }),
   "climate.bedroom": st("off", { hvac_action: "idle", current_temperature: 18.8 }),
   "climate.office": st("off", { hvac_action: "idle", current_temperature: 19.1 }),
@@ -24,6 +27,17 @@ export const baseConfig = {
     { name: "Bedroom", temperature: "sensor.bedroom_temperature", climate: "climate.bedroom" },
     { name: "Office", temperature: "sensor.office_temperature", climate: "climate.office" },
     { name: "Attic loft", temperature: "sensor.veranda_temperature", climate: "climate.veranda" },
+  ],
+};
+
+// A guest room heated most of the time, its window opened every morning: no rest long enough to measure
+export const whyConfig = {
+  ...baseConfig,
+  warning_rate: 0.75,
+  critical_rate: 1.1,
+  rooms: [
+    ...baseConfig.rooms.slice(0, 3),
+    { name: "Guest room", temperature: "sensor.guest_temperature", climate: "climate.guest", window: "binary_sensor.guest_window" },
   ],
 };
 
@@ -54,7 +68,18 @@ export const history = () => {
     r3.push(...coolingSegment(d, 20.0, 0.46));
     r4.push(...coolingSegment(d, 19.4, 0.92));
   }
+  const guest = { temp: [], heat: [], window: [] };
+  for (let h = 10 * 24; h > 0; h -= 2) {
+    const lu = Math.floor((NOW - h * 3600000) / 1000);
+    const rest = h % 8 === 0;
+    guest.temp.push({ s: rest ? "20.1" : "20.4", lu });
+    guest.heat.push({ s: "auto", a: { hvac_action: rest ? "idle" : "heating" }, lu });
+    guest.window.push({ s: h % 24 === 0 ? "on" : "off", lu });
+  }
   return {
+    "sensor.guest_temperature": guest.temp,
+    "climate.guest": guest.heat,
+    "binary_sensor.guest_window": guest.window,
     "sensor.outdoor_temperature": outRows,
     "binary_sensor.boiler_active": offRows,
     "climate.living_room": offRows,

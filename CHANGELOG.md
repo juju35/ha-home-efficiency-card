@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0 - 2026-12-24
+
+### Features
+- **Heating of each room**: `heating_active` on a room of `rooms`, before its thermostat and the global one (#12).
+- **Thermostats**: their action (`hvac_action`: idle, heating) is read from the history, so a room left in `auto` or `heat` is measured while it rests (#12).
+- **Why?** on a room without a result: the hours lost to each cause — heating on, window open, indoor-outdoor gap too small, rest too short, history missing (#12).
+- The hours measured in a room are in the tooltip of its row (#12).
+
+### Fixes
+- A heating entity whose state is not known, or that has no history, is no longer taken for heating off.
+
 ## 1.1.1 - 2026-12-22
 
 ### Fixes

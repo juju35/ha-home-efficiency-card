@@ -9,6 +9,7 @@ import {
   discoverEfficiencyRooms,
   HISTORY_DAYS,
   isEntityId,
+  withActions,
 } from "./efficiency-math.js";
 import { esc, fmtDateShort, fmtNum, intlLocale, lang, svgIcon, t } from "./helpers.js";
 import { rcMorph } from "./in-place-redraw.js";
@@ -99,6 +100,7 @@ export class HomeEfficiencyBase extends HTMLElement {
   disconnectedCallback() {
     this._outside.off();
     this._expanded = false;
+    this._why = null;
     this._resize?.disconnect();
     this._fitWidth = undefined;
     if (this._fitFrame) cancelAnimationFrame(this._fitFrame);
@@ -113,7 +115,7 @@ export class HomeEfficiencyBase extends HTMLElement {
     const rooms = Array.isArray(c.rooms) && c.rooms.length ? c.rooms : this._hass ? discoverEfficiencyRooms(this._hass) : [];
     const ids = [c.outdoor_temperature, c.weather_entity, c.heating_active].filter(isEntityId);
     for (const r of rooms) {
-      for (const k of ["temperature", "climate", "window"]) {
+      for (const k of ["temperature", "climate", "window", "heating_active"]) {
         if (isEntityId(r?.[k])) ids.push(r[k].trim());
       }
     }
@@ -145,18 +147,25 @@ export class HomeEfficiencyBase extends HTMLElement {
     const now = Date.now();
     const start = new Date(now - HISTORY_DAYS * DAY_MS).toISOString();
     const end = new Date(now).toISOString();
-    this._hass
-      .callWS({
-        type: "history/history_during_period",
-        start_time: start,
-        end_time: end,
-        entity_ids: entities,
-        minimal_response: true,
-        no_attributes: true,
-        significant_changes_only: false,
-      })
-      .then((res) => {
-        this._history = { rowsByEntity: res || {}, fetchedAt: Date.now(), key, stateSig, pending: false };
+    // The thermostats are read with their attributes: their action (idle, heating) is one of them
+    const read = (ids, attributes) =>
+      ids.length
+        ? this._hass.callWS({
+            type: "history/history_during_period",
+            start_time: start,
+            end_time: end,
+            entity_ids: ids,
+            minimal_response: !attributes,
+            no_attributes: !attributes,
+            significant_changes_only: false,
+          })
+        : {};
+    const climates = entities.filter((id) => id.startsWith("climate."));
+    Promise.all([read(entities.filter((id) => !id.startsWith("climate.")), false), read(climates, true)])
+      .then(([res, acts]) => {
+        const rows = { ...res };
+        for (const id of climates) rows[id] = withActions(acts?.[id]);
+        this._history = { rowsByEntity: rows, fetchedAt: Date.now(), key, stateSig, pending: false };
         this._render();
       })
       .catch(() => {
@@ -183,8 +192,9 @@ export class HomeEfficiencyBase extends HTMLElement {
   }
 
   _onOutside() {
-    if (this._expanded) {
+    if (this._expanded || this._why) {
       this._expanded = false;
+      this._why = null;
       this._outside.off();
       this._render();
     }
@@ -217,8 +227,16 @@ export class HomeEfficiencyBase extends HTMLElement {
       this._expanded = true;
       this._outside.on();
       this._render();
+    } else if (act === "why") {
+      // One room at a time; the same button, or a click elsewhere, folds it back
+      const room = btn.getAttribute("data-room");
+      this._why = this._why === room ? null : room;
+      this._outside.off();
+      if (this._why || this._expanded) this._outside.on();
+      this._render();
     } else if (act === "close") {
       this._expanded = false;
+      this._why = null;
       this._outside.off();
       this._render();
     }
@@ -311,8 +329,10 @@ export class HomeEfficiencyBase extends HTMLElement {
       const pct = rm.normRate !== null ? Math.min(100, Math.max(10, Math.round((rm.normRate / maxRate) * 100))) : 0;
       const rateTxt = rm.normRate !== null ? `${fmtNum(rm.normRate, 2, locale)} °C/h` : "—";
       const click = rm.moreInfoEntity ? ` data-act="more-info" data-entity="${esc(rm.moreInfoEntity)}" role="button" tabindex="0"` : "";
+      const kept = rm.normRate !== null ? ` title="${esc(this._tr("kept_hours", { n: fmtNum(rm.sampleHours, 0, locale) }))}"` : "";
+      if (rm.why.length) return this._renderWhy(rm, locale);
       return `
-        <div class="rm-row${rm.moreInfoEntity ? " clickable" : ""}"${click}>
+        <div class="rm-row${rm.moreInfoEntity ? " clickable" : ""}"${click}${kept}>
           <span class="rm-name">${esc(rm.name)}</span>
           <div class="rm-bar"><div class="rm-fill ${rm.status}" style="width:${pct}%"></div></div>
           <span class="rm-rate">${esc(rateTxt)}</span>
@@ -325,6 +345,27 @@ export class HomeEfficiencyBase extends HTMLElement {
         <div class="sec-head"><span>${esc(this._tr("room_ranking"))}</span><strong>${esc(this._tr("normalized_note"))}</strong></div>
         ${rows.join("")}
       </div>
+    `;
+  }
+
+  // A room without a result: a button that says why, unfolding the hours lost to each cause
+  _renderWhy(rm, locale) {
+    const open = this._why === rm.name;
+    const max = Math.max(1, ...rm.why.map((x) => x.hours || 0));
+    const rows = rm.why
+      .map(
+        (x) => `<div class="why-row"><span>${esc(this._tr(`why_${x.cause}`))}</span>${
+          x.hours === null ? "" : `<div class="why-bar"><div style="width:${Math.max(3, Math.round((x.hours / max) * 100))}%"></div></div><b>${esc(this._tr("hours", { n: fmtNum(x.hours, 0, locale) }))}</b>`
+        }</div>`,
+      )
+      .join("");
+    return `
+      <button class="rm-row why" data-act="why" data-room="${esc(rm.name)}" aria-expanded="${open}">
+        <span class="rm-name">${esc(rm.name)}</span>
+        <span class="rm-bar"></span>
+        <span class="rm-rate">${esc(this._tr("why"))}${svgIcon(ICONS.chevron)}</span>
+      </button>
+      ${open ? `<div class="why-box">${rows}</div>` : ""}
     `;
   }
 

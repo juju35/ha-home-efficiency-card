@@ -46,25 +46,55 @@ const valueAt = (series, ms, fallback = null) => {
   return cur;
 };
 
-const isHeatingOffAt = (heatSeries, ms, defaultOff = true) => {
-  if (!heatSeries.length) return defaultOff;
-  const p = valueAt(heatSeries, ms);
-  if (!p) return defaultOff;
-  return ["off", "idle", "standby", "false", "0"].includes(p.s.toLowerCase());
+const HEATING_OFF = new Set(["off", "idle", "standby", "false", "0"]);
+// What does not tell whether it heats: no value, or the mode of a thermostat that reports no action.
+const HEATING_UNKNOWN = new Set(["", "unknown", "unavailable", "none", "auto", "heat", "heat_cool"]);
+/** Whether a heating entity's value (a thermostat's action first, else its state) says "off", "on" or nothing sure. */
+const heatingOf = (value) => {
+  const s = String(value ?? "").toLowerCase();
+  return HEATING_OFF.has(s) ? "off" : HEATING_UNKNOWN.has(s) ? "unknown" : "on";
 };
+
+// `configured`: a heating entity is set. Without one, the heating is taken as off, as the user chose; with one, a time
+// its history does not cover is not taken for a rest.
+const heatingAt = (series, ms, configured) => {
+  if (!configured) return "off";
+  if (!series.length || series[0].ms > ms) return "unknown";
+  return heatingOf(valueAt(series, ms).s);
+};
+
+const isWindowClosed = (value) => ["off", "closed", "false", "0"].includes(value.toLowerCase());
 
 const isWindowClosedAt = (winSeries, ms) => {
   if (!winSeries.length) return true;
   const p = valueAt(winSeries, ms);
   if (!p) return true;
-  return ["off", "closed", "false", "0"].includes(p.s.toLowerCase());
+  return isWindowClosed(p.s);
 };
 
-const isHeatingStateOff = (s) => {
-  if (!valid(s)) return true;
-  const hvacAction = String(s.attributes?.hvac_action || "").toLowerCase();
-  if (hvacAction) return hvacAction === "idle" || hvacAction === "off";
-  return ["off", "idle", "standby", "false", "0"].includes(String(s.state).toLowerCase());
+const isHeatingStateOff = (s) => heatingOf(s?.attributes?.hvac_action || s?.state) === "off";
+
+/** A history answer with a thermostat's action in place of its mode ("auto" does not say whether it heats). */
+export const withActions = (rows) => (rows || []).map((r) => ({ ...r, s: (r.a ?? r.attributes)?.hvac_action ?? r.s ?? r.state }));
+
+// Why a room has no result: the hours of the last 30 days lost to each cause, from its first reading on, the longest
+// first. `short`: the rest was there, but never long enough (or the room did not cool).
+const WHY_STEP = 15 * 60000;
+const whyNoResult = ({ tempSeries, outdoorSeries, outdoorTempNow, heatSeries, heatId, winSeries, minDeltaT, nowMs }) => {
+  if (!tempSeries.length) return [{ cause: "history", hours: null }];
+  const lost = { heating: 0, unknown: 0, window: 0, delta: 0, outdoor: 0, short: 0 };
+  let i = 0;
+  for (let ms = Math.max(tempSeries[0].ms, nowMs - HISTORY_DAYS * DAY_MS); ms < nowMs; ms += WHY_STEP) {
+    while (i + 1 < tempSeries.length && tempSeries[i + 1].ms <= ms) i++;
+    const out = valueAt(outdoorSeries, ms)?.n ?? outdoorTempNow;
+    const heat = heatingAt(heatSeries, ms, !!heatId);
+    const cause = heat === "on" ? "heating" : heat === "unknown" ? "unknown" : !isWindowClosedAt(winSeries, ms) ? "window" : out === null ? "outdoor" : tempSeries[i].n - out < minDeltaT ? "delta" : "short";
+    lost[cause] += WHY_STEP / HOUR_MS;
+  }
+  return Object.entries(lost)
+    .map(([cause, hours]) => ({ cause, hours: Math.round(hours) }))
+    .filter((x) => x.hours > 0)
+    .sort((a, b) => b.hours - a.hours);
 };
 
 export const discoverEfficiencyRooms = (hass) => {
@@ -114,7 +144,7 @@ export const coolingStart = (readings) => {
 };
 
 export const analyzeRoomCooling = (roomCfg, hass, rowsByEntity, globalOpts) => {
-  const { outdoorSeries, globalHeatSeries, outdoorTempNow, minDeltaT, minSegHours } = globalOpts;
+  const { outdoorSeries, globalHeatSeries, globalHeatId, outdoorTempNow, minDeltaT, minSegHours, nowMs } = globalOpts;
   const states = hass?.states || {};
   const tempId = isEntityId(roomCfg.temperature) ? roomCfg.temperature.trim() : null;
   const climId = isEntityId(roomCfg.climate) ? roomCfg.climate.trim() : null;
@@ -127,7 +157,10 @@ export const analyzeRoomCooling = (roomCfg, hass, rowsByEntity, globalOpts) => {
   const tempSeries = tempId
     ? parseSeries(rowsByEntity?.[tempId]).filter((p) => p.n !== null)
     : [];
-  const heatSeries = climId ? parseSeries(rowsByEntity?.[climId]) : globalHeatSeries;
+  // What tells the room heats: its own sensor, else its thermostat, else the home's
+  const ownHeatId = isEntityId(roomCfg.heating_active) ? roomCfg.heating_active.trim() : climId;
+  const heatId = ownHeatId || globalHeatId;
+  const heatSeries = ownHeatId ? parseSeries(rowsByEntity?.[ownHeatId]) : globalHeatSeries;
   const winSeries = winId ? parseSeries(rowsByEntity?.[winId]) : [];
 
   const validDayStarts = new Set();
@@ -163,12 +196,25 @@ export const analyzeRoomCooling = (roomCfg, hass, rowsByEntity, globalOpts) => {
     low = null;
   };
 
+  // A heating cycle or an open window between two readings ends the rest too: a sensor that only reports changes can stay
+  // silent for hours.
+  const breaks = [
+    ...(heatId ? heatSeries.filter((p) => heatingOf(p.s) !== "off") : []),
+    ...winSeries.filter((p) => !isWindowClosed(p.s)),
+  ]
+    .map((p) => p.ms)
+    .sort((a, b) => a - b);
+  let nextBreak = 0;
+
   for (const pt of tempSeries) {
+    const passed = nextBreak;
+    while (nextBreak < breaks.length && breaks[nextBreak] <= pt.ms) nextBreak++;
+    if (nextBreak > passed) flushSegment();
     const outPt = valueAt(outdoorSeries, pt.ms);
     const outTemp = outPt?.n ?? outdoorTempNow;
     const deltaT = outTemp !== null ? pt.n - outTemp : null;
     const coolingAllowed =
-      isHeatingOffAt(heatSeries, pt.ms, true) &&
+      heatingAt(heatSeries, pt.ms, !!heatId) === "off" &&
       isWindowClosedAt(winSeries, pt.ms) &&
       deltaT !== null &&
       deltaT >= minDeltaT;
@@ -206,7 +252,7 @@ export const analyzeRoomCooling = (roomCfg, hass, rowsByEntity, globalOpts) => {
     }
   }
 
-  const heatingOffNow = climState ? isHeatingStateOff(climState) : globalOpts.globalHeatingOffNow;
+  const heatingOffNow = ownHeatId ? isHeatingStateOff(states[ownHeatId]) : globalOpts.globalHeatingOffNow;
   const deltaNow = currentTemp !== null && outdoorTempNow !== null ? Math.round((currentTemp - outdoorTempNow) * 10) / 10 : null;
   const measuringNow = heatingOffNow && deltaNow !== null && deltaNow >= minDeltaT;
 
@@ -218,7 +264,9 @@ export const analyzeRoomCooling = (roomCfg, hass, rowsByEntity, globalOpts) => {
     normRate: normRate !== null ? Math.round(normRate * 100) / 100 : null,
     tauHours: rawRate && meanDelta ? Math.round(meanDelta / rawRate) : normRate > 0 ? Math.round(10 / normRate) : null,
     sampleHours: Math.round(sampleHours * 10) / 10,
+    measuredHours: segments.length ? Math.round(sampleHours) : null,
     measuringNow,
+    why: normRate === null && rowsByEntity ? whyNoResult({ tempSeries, outdoorSeries, outdoorTempNow, heatSeries, heatId, winSeries, minDeltaT, nowMs }) : [],
     validDayStarts,
     moreInfoEntity: tempId || climId || null,
   };
@@ -254,6 +302,8 @@ export const computeEfficiencyModel = (hass, config = {}, rowsByEntity = null, n
     const res = analyzeRoomCooling(r, hass, rowsByEntity, {
       outdoorSeries,
       globalHeatSeries,
+      globalHeatId: heatId,
+      nowMs,
       outdoorTempNow,
       minDeltaT,
       minSegHours,

@@ -108,7 +108,7 @@ rooms:
     window: binary_sensor.living_room_window
   - name: Bedroom
     temperature: sensor.bedroom_temperature
-    climate: climate.bedroom
+    heating_active: binary_sensor.bedroom_valve_open
   - name: Attic loft
     temperature: sensor.veranda_temperature
 ```
@@ -118,7 +118,7 @@ rooms:
 | Option | Default | Description |
 |---|---|---|
 | `name` | `"Thermal efficiency"` | Both: card title |
-| `rooms` | Auto-discovered | Both, YAML only: list of rooms (`name`, `temperature`, `climate`, `window`, optional static `cooling_rate`) |
+| `rooms` | Auto-discovered | Both, YAML only: list of rooms (`name`, `temperature`, `climate`, `window`, `heating_active`, optional static `cooling_rate`). `heating_active`: what tells this room heats (`binary_sensor`, `switch`, `climate`), before its `climate` and the global one |
 | `outdoor_temperature` | — | Both: outdoor temperature `sensor` (°C) |
 | `weather_entity` | — | Both: fallback `weather` entity when `outdoor_temperature` is omitted |
 | `heating_active` | — | Both: global boiler/heating `binary_sensor`, `switch` or `climate` |
@@ -155,6 +155,7 @@ rooms:
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/card.png" alt="home efficiency card" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/card-dark.png" alt="home efficiency card, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/card-ok.png" alt="home efficiency card well insulated" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/card-ok-dark.png" alt="home efficiency card well insulated, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/card-why.png" alt="why a room has no result" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/card-why-dark.png" alt="why a room has no result, dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/card-narrow.png" alt="narrow card" width="240"> | <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/card-narrow-dark.png" alt="narrow card, dark" width="240"> |
 
 ### Home Efficiency mini
@@ -167,6 +168,9 @@ rooms:
 ## How it works
 
 - **Cooling segment detection**: over the last 30 days (`history/history_during_period`, cached 5 minutes), each room's temperature series is scanned for contiguous intervals lasting at least `min_segment_hours` where its `climate` (or `heating_active`) is `off`/`idle`, `window` is closed, the temperature has not climbed back more than `0.25 °C` above its lowest point (solar gain or heating, however slowly it rises), and `T_in - T_out ≥ min_delta_t`.
+- **Heating state**: a thermostat is read by its action (`hvac_action`: `idle`, `heating`), not by its mode; without an action, only `off` counts as a rest. A time when the state of the heating is not known is never measured. A heating cycle or an open window ends the segment, even between two temperature readings.
+- **Hours measured**: shown next to the name of each room, to tell how much its rate rests on.
+- **Why?**: a room without a result unfolds the hours lost to each cause since its first reading: heating on, heating state unknown, window open, gap below `min_delta_t`, rest shorter than `min_segment_hours`.
 - **Start of the cooling**: the time a room is held at a steady temperature before it cools is left out, so the slope is the one of the cooling alone.
 - **Weather normalization**: each segment's raw slope (`drop / hours`) is scaled to a reference `10 °C ΔT` (`rawRate * (10 / meanDeltaT)`) and weighted by segment duration. The thermal time constant `τ = meanDeltaT / rawRate` estimates how slowly the room cools.
 - **Scoring & more-info**: rooms are sorted from lowest normalized loss to highest; the overall average sets the envelope score (`10–99`) and grade (`A–E`). Tapping any room row or header illustration opens Home Assistant's `more-info` dialog.

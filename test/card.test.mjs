@@ -205,3 +205,105 @@ test("renders artwork, full card, mini zoom overlay and visual editors", () => {
   assert.deepEqual(plain(ed._unflatten(ed._flatten(ed._config))), { name: "Envelope", warning_rate: 0.4 });
   assert.equal(HomeEfficiencyMiniCardEditor.defaults().zoom, true);
 });
+
+// A room cooling from 20 to 18 °C over 6 h, two days ago
+const COOLING = (() => {
+  const at = (h) => Math.floor((NOW - 2 * DAY + h * HOUR) / 1000);
+  return { at, temp: [[0, 20], [2, 19.3], [4, 18.6], [6, 18]].map(([h, v]) => ({ s: String(v), lu: at(h) })) };
+})();
+const roomOf = (room, rows, config = {}, states = {}) =>
+  computeEfficiencyModel(
+    hassOf({ "weather.home": st("cloudy", { temperature: 5 }), "sensor.t": st(18), ...states }),
+    { weather_entity: "weather.home", ...config, rooms: [{ name: "Room", temperature: "sensor.t", ...room }] },
+    { "sensor.t": COOLING.temp, ...rows },
+    NOW,
+  ).rooms[0];
+
+test("heating_active of a room comes before its thermostat and the global one (#12)", () => {
+  const row = (s) => [{ s, lu: COOLING.at(-1) }];
+  const rows = { "binary_sensor.valve": row("off"), "climate.room": row("heating"), "binary_sensor.boiler": row("on") };
+  const global = { heating_active: "binary_sensor.boiler" };
+  assert.equal(roomOf({ climate: "climate.room", heating_active: "binary_sensor.valve" }, rows, global).sampleHours, 6);
+  assert.equal(roomOf({ climate: "climate.room" }, rows, global).normRate, null);
+  assert.equal(roomOf({}, rows, global).normRate, null);
+  const on = roomOf({ heating_active: "binary_sensor.valve" }, rows, {}, { "binary_sensor.valve": st("on") });
+  assert.equal(on.measuringNow, false);
+});
+
+test("a thermostat's mode, a missing history or an unknown state is no confirmed rest (#12)", () => {
+  const room = { climate: "climate.room" };
+  for (const rows of [{}, { "climate.room": [{ s: "auto", lu: COOLING.at(-1) }] }, { "climate.room": [{ s: "unavailable", lu: COOLING.at(-1) }] }]) {
+    const r = roomOf(room, rows);
+    assert.equal(r.normRate, null);
+    assert.deepEqual(plain(r.why), [{ cause: "unknown", hours: 48 }]);
+  }
+  assert.equal(roomOf(room, { "climate.room": [{ s: "idle", lu: COOLING.at(-1) }] }).sampleHours, 6);
+  // No heating entity at all: taken as off, as before
+  assert.equal(roomOf({}, {}).sampleHours, 6);
+});
+
+test("why a room has no result: the hours lost to each cause, the longest first (#12)", () => {
+  const { at } = COOLING;
+  const r = roomOf(
+    { heating_active: "binary_sensor.valve", window: "binary_sensor.window" },
+    {
+      "binary_sensor.valve": [{ s: "on", lu: at(-1) }, { s: "off", lu: at(30) }],
+      "binary_sensor.window": [{ s: "off", lu: at(-1) }, { s: "on", lu: at(40) }],
+    },
+  );
+  assert.deepEqual(plain(r.why), [{ cause: "heating", hours: 30 }, { cause: "short", hours: 10 }, { cause: "window", hours: 8 }]);
+  assert.deepEqual(plain(roomOf({}, {}, { min_delta_t: 16 }).why), [{ cause: "delta", hours: 48 }]);
+  assert.deepEqual(plain(roomOf({ temperature: "sensor.none" }, {}).why), [{ cause: "history", hours: null }]);
+  assert.deepEqual(plain(roomOf({}, {}).why), [], "a room with a result needs no reason");
+});
+
+test("the card reads the action of its thermostats and unfolds Why? (#12)", async () => {
+  const calls = [];
+  const card = new HomeEfficiencyCard();
+  card.setConfig({ weather_entity: "weather.home", rooms: [{ name: "<b>Room", temperature: "sensor.t", climate: "climate.room" }] });
+  card.hass = hassOf(
+    { "weather.home": st("cloudy", { temperature: 5 }), "sensor.t": st(18), "climate.room": st("auto", { hvac_action: "heating" }) },
+    {
+      callWS: async (msg) => {
+        calls.push(msg);
+        const lu = Math.floor(Date.now() / 1000) - 7200;
+        return msg.entity_ids[0] === "climate.room" ? { "climate.room": [{ s: "auto", a: { hvac_action: "heating" }, lu }] } : { "sensor.t": [{ s: "18", lu }] };
+      },
+    },
+  );
+  assert.doesNotMatch(card.shadowRoot.innerHTML, /data-act="why"/, "nothing asked while the history loads");
+  await new Promise((done) => setTimeout(done));
+  assert.deepEqual(plain(calls.map((c) => [c.entity_ids, c.no_attributes])), [[["sensor.t"], true], [["climate.room"], false]]);
+  assert.equal(card._history.rowsByEntity["climate.room"][0].s, "heating");
+  assert.match(card.shadowRoot.innerHTML, /data-act="why"[^>]*aria-expanded="false"/);
+  assert.doesNotMatch(card.shadowRoot.innerHTML, /<b>Room/);
+  const button = { getAttribute: (k) => ({ "data-act": "why", "data-room": "<b>Room" })[k] };
+  card._handleAct(button);
+  assert.match(card.shadowRoot.innerHTML, /aria-expanded="true"[\s\S]*Heating on[\s\S]*2 h/);
+  card._onOutside();
+  assert.doesNotMatch(card.shadowRoot.innerHTML, /class="why-box"/);
+});
+
+test("a heating cycle, an unknown state or an open window between two readings ends the rest (#12)", () => {
+  const { at } = COOLING;
+  const room = { heating_active: "binary_sensor.valve", window: "binary_sensor.window" };
+  const off = [{ s: "off", lu: at(-1) }];
+  const cut = (s) => [...off, { s, lu: at(2.5) }, { s: "off", lu: at(3.5) }];
+  const hours = (valve, window) => roomOf(room, { "binary_sensor.valve": valve, "binary_sensor.window": window }, { min_segment_hours: 1 }).measuredHours;
+  assert.equal(hours(off, off), 6);
+  // 0-2 h and 4-6 h are kept, the two hours around the cut are not
+  assert.equal(hours(cut("on"), off), 4);
+  assert.equal(hours(cut("unavailable"), off), 4);
+  assert.equal(hours(off, cut("on")), 4);
+  // The same state reported again is no cut
+  assert.equal(hours(cut("off"), cut("off")), 6);
+});
+
+test("the hours measured are on the row of a room, not those of a static cooling_rate (#12)", () => {
+  const card = new HomeEfficiencyCard();
+  card.setConfig({ weather_entity: "weather.home", rooms: [{ name: "Room", temperature: "sensor.t" }, { name: "Static", cooling_rate: 0.2 }] });
+  card._history.rowsByEntity = { "sensor.t": COOLING.temp };
+  card.hass = hassOf({ "weather.home": st("cloudy", { temperature: 5 }), "sensor.t": st(18) });
+  assert.match(card.shadowRoot.innerHTML, /<span>Room<\/span><small>6 h<\/small>/);
+  assert.match(card.shadowRoot.innerHTML, /<span>Static<\/span><\/span>/);
+});

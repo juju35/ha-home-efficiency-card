@@ -169,6 +169,9 @@ export const STYLE = `
   .rm-row { display: grid; grid-template-columns: minmax(80px, 1.1fr) minmax(60px, 1.3fr) auto; align-items: center; gap: 8px; font-size: 12px; }
   .rm-row.clickable { cursor: pointer; }
   .rm-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rm-row:not(.why) > .rm-name { display: flex; align-items: baseline; gap: 6px; }
+  .rm-name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .rm-name > small { flex: none; font-size: 11px; font-weight: 400; color: var(--secondary-text-color); }
   .rm-bar { height: 7px; border-radius: 999px; background: var(--ef-track); overflow: hidden; }
   .rm-fill { height: 100%; border-radius: 999px; transition: width .25s ease; }
   .rm-fill.ok { background: var(--ef-ok); }
@@ -176,6 +179,21 @@ export const STYLE = `
   .rm-fill.crit { background: var(--ef-crit); }
   .rm-fill.no_data { background: var(--ef-idle); }
   .rm-rate { font-weight: 700; font-size: 12px; text-align: right; white-space: nowrap; }
+
+  /* Why a room has no result: its row is a button, its causes unfold under it. */
+  .rm-row.why { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: minmax(80px, 1.1fr) minmax(60px, 1.3fr) auto; align-items: center; gap: 8px; font-size: 12px; min-height: 28px; margin: -6px 0; border-radius: 6px; }
+  .rm-row.why:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+  .why .rm-rate { display: inline-flex; align-items: center; gap: 2px; }
+  .why .icon { width: 16px; height: 16px; fill: currentColor; transition: transform .2s ease; }
+  .why[aria-expanded="true"] .icon { transform: rotate(90deg); }
+  .why-box { padding: 8px 10px; border-radius: 8px; background: var(--card-background-color, #fff); display: flex; flex-direction: column; gap: 6px; }
+  .why-row { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(40px, 1fr) minmax(44px, auto); align-items: center; gap: 8px; font-size: 12px; }
+  .why-row > span:only-child { grid-column: 1 / -1; }
+  .why-row b { text-align: right; white-space: nowrap; }
+  .why-bar { height: 5px; border-radius: 999px; background: var(--ef-track); overflow: hidden; }
+  .why-bar > div { height: 100%; border-radius: 999px; background: var(--ef-idle); }
+  @container ef-card (max-width: 300px) { .rm-row, .rm-row.why { grid-template-columns: minmax(0, 1fr) 28px auto; gap: 6px; } }
+  @container ef-card (max-width: 300px) { .why-row { grid-template-columns: minmax(0, 1fr) auto; } .why-bar { display: none; } }
 
   .strip { padding: 10px 12px; border-radius: 10px; background: var(--ef-tile); }
   .strip-head { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 600; color: var(--secondary-text-color); margin-bottom: 8px; }

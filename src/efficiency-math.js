@@ -36,6 +36,35 @@ const parseSeries = (rows) => {
   return out;
 };
 
+const isUnread = (value) => ["", "unknown", "unavailable", "none"].includes(String(value ?? "").toLowerCase());
+
+// A sensor away for longer than this ends the measurement (#12). Shorter (a restart of Home Assistant, a radio that
+// drops for a moment), it is read through.
+const MAX_GAP_MS = 15 * 60000;
+/** The readings of a temperature sensor, with the times it was explicitly unavailable: a silent sensor is a steady one. */
+const parseReadings = (rows) => {
+  const all = parseSeries(rows);
+  const gaps = [];
+  let from = null;
+  for (const p of all) {
+    if (p.n === null) from ??= p.ms;
+    else if (from !== null) {
+      if (p.ms - from > MAX_GAP_MS) gaps.push({ from, to: p.ms });
+      from = null;
+    }
+  }
+  if (from !== null) gaps.push({ from, to: Infinity });
+  return { series: all.filter((p) => p.n !== null), gaps };
+};
+const inGap = (gaps, ms) => gaps.some((g) => ms >= g.from && ms < g.to);
+
+// The current state, since when it holds: the history no longer has a contact closed for longer than the recorder keeps.
+const withLiveState = (series, state, value, since) => {
+  const ms = Date.parse(since ?? "");
+  return state && Number.isFinite(ms) ? [...series, { ms, s: String(value ?? ""), n: null }].sort((a, b) => a.ms - b.ms) : series;
+};
+const heatSeriesOf = (rows, state) => withLiveState(parseSeries(rows), state, heatingValue(state), state?.last_updated);
+
 const valueAt = (series, ms, fallback = null) => {
   if (!series.length) return fallback;
   let cur = series[0];
@@ -65,30 +94,40 @@ const heatingAt = (series, ms, configured) => {
 
 const isWindowClosed = (value) => ["off", "closed", "false", "0"].includes(value.toLowerCase());
 
-const isWindowClosedAt = (winSeries, ms) => {
-  if (!winSeries.length) return true;
-  const p = valueAt(winSeries, ms);
-  if (!p) return true;
-  return isWindowClosed(p.s);
+// Without a contact, the window is taken as closed, as the user chose; with one, a time it does not cover is not (#12).
+const windowAt = (series, ms, configured) => {
+  if (!configured) return "closed";
+  if (!series.length || series[0].ms > ms) return "unknown";
+  const { s } = valueAt(series, ms);
+  return isUnread(s) ? "unknown" : isWindowClosed(s) ? "closed" : "open";
 };
 
-const isHeatingStateOff = (s) => heatingOf(s?.attributes?.hvac_action || s?.state) === "off";
+// A thermostat that is away can keep its last action in its attributes: its state then comes first (#12).
+const actionOf = (state, attributes) => (isUnread(state) ? state : attributes?.hvac_action || state);
+const heatingValue = (s) => actionOf(s?.state, s?.attributes);
+const isHeatingStateOff = (s) => heatingOf(heatingValue(s)) === "off";
 
 /** A history answer with a thermostat's action in place of its mode ("auto" does not say whether it heats). */
-export const withActions = (rows) => (rows || []).map((r) => ({ ...r, s: (r.a ?? r.attributes)?.hvac_action ?? r.s ?? r.state }));
+export const withActions = (rows) => (rows || []).map((r) => ({ ...r, s: actionOf(r.s ?? r.state, r.a ?? r.attributes) }));
 
 // Why a room has no result: the hours of the last 30 days lost to each cause, from its first reading on, the longest
 // first. `short`: the rest was there, but never long enough (or the room did not cool).
 const WHY_STEP = 15 * 60000;
-const whyNoResult = ({ tempSeries, outdoorSeries, outdoorTempNow, heatSeries, heatId, winSeries, minDeltaT, nowMs }) => {
+const whyNoResult = ({ tempSeries, tempGaps, outdoorAt, heatSeries, heatId, winSeries, winId, minDeltaT, nowMs }) => {
   if (!tempSeries.length) return [{ cause: "history", hours: null }];
-  const lost = { heating: 0, unknown: 0, window: 0, delta: 0, outdoor: 0, short: 0 };
+  const lost = { indoor: 0, heating: 0, unknown: 0, window: 0, window_unknown: 0, delta: 0, outdoor: 0, short: 0 };
   let i = 0;
   for (let ms = Math.max(tempSeries[0].ms, nowMs - HISTORY_DAYS * DAY_MS); ms < nowMs; ms += WHY_STEP) {
     while (i + 1 < tempSeries.length && tempSeries[i + 1].ms <= ms) i++;
-    const out = valueAt(outdoorSeries, ms)?.n ?? outdoorTempNow;
+    const out = outdoorAt(ms);
     const heat = heatingAt(heatSeries, ms, !!heatId);
-    const cause = heat === "on" ? "heating" : heat === "unknown" ? "unknown" : !isWindowClosedAt(winSeries, ms) ? "window" : out === null ? "outdoor" : tempSeries[i].n - out < minDeltaT ? "delta" : "short";
+    const win = windowAt(winSeries, ms, !!winId);
+    let cause = "short";
+    if (inGap(tempGaps, ms)) cause = "indoor";
+    else if (heat !== "off") cause = heat === "on" ? "heating" : "unknown";
+    else if (win !== "closed") cause = win === "open" ? "window" : "window_unknown";
+    else if (out === null) cause = "outdoor";
+    else if (tempSeries[i].n - out < minDeltaT) cause = "delta";
     lost[cause] += WHY_STEP / HOUR_MS;
   }
   return Object.entries(lost)
@@ -144,7 +183,7 @@ export const coolingStart = (readings) => {
 };
 
 export const analyzeRoomCooling = (roomCfg, hass, rowsByEntity, globalOpts) => {
-  const { outdoorSeries, globalHeatSeries, globalHeatId, outdoorTempNow, minDeltaT, minSegHours, nowMs } = globalOpts;
+  const { outdoorSeries, outdoorGaps, globalHeatSeries, globalHeatId, outdoorTempNow, minDeltaT, minSegHours, nowMs } = globalOpts;
   const states = hass?.states || {};
   const tempId = isEntityId(roomCfg.temperature) ? roomCfg.temperature.trim() : null;
   const climId = isEntityId(roomCfg.climate) ? roomCfg.climate.trim() : null;
@@ -154,14 +193,13 @@ export const analyzeRoomCooling = (roomCfg, hass, rowsByEntity, globalOpts) => {
   const climState = climId ? states[climId] : null;
   const currentTemp = num(tempState) ?? toNum(climState?.attributes?.current_temperature);
 
-  const tempSeries = tempId
-    ? parseSeries(rowsByEntity?.[tempId]).filter((p) => p.n !== null)
-    : [];
+  const { series: tempSeries, gaps: tempGaps } = parseReadings(tempId ? rowsByEntity?.[tempId] : []);
+  const outdoorAt = (ms) => (inGap(outdoorGaps, ms) ? null : (valueAt(outdoorSeries, ms)?.n ?? outdoorTempNow));
   // What tells the room heats: its own sensor, else its thermostat, else the home's
   const ownHeatId = isEntityId(roomCfg.heating_active) ? roomCfg.heating_active.trim() : climId;
   const heatId = ownHeatId || globalHeatId;
-  const heatSeries = ownHeatId ? parseSeries(rowsByEntity?.[ownHeatId]) : globalHeatSeries;
-  const winSeries = winId ? parseSeries(rowsByEntity?.[winId]) : [];
+  const heatSeries = ownHeatId ? heatSeriesOf(rowsByEntity?.[ownHeatId], states[ownHeatId]) : globalHeatSeries;
+  const winSeries = winId ? withLiveState(parseSeries(rowsByEntity?.[winId]), states[winId], states[winId]?.state, states[winId]?.last_changed) : [];
 
   const validDayStarts = new Set();
   const segments = [];
@@ -196,11 +234,13 @@ export const analyzeRoomCooling = (roomCfg, hass, rowsByEntity, globalOpts) => {
     low = null;
   };
 
-  // A heating cycle or an open window between two readings ends the rest too: a sensor that only reports changes can stay
-  // silent for hours.
+  // A heating cycle, an open window or a sensor away between two readings ends the rest too: a sensor that only reports
+  // changes can stay silent for hours.
   const breaks = [
     ...(heatId ? heatSeries.filter((p) => heatingOf(p.s) !== "off") : []),
     ...winSeries.filter((p) => !isWindowClosed(p.s)),
+    ...tempGaps.map((g) => ({ ms: g.from })),
+    ...outdoorGaps.map((g) => ({ ms: g.from })),
   ]
     .map((p) => p.ms)
     .sort((a, b) => a - b);
@@ -210,12 +250,11 @@ export const analyzeRoomCooling = (roomCfg, hass, rowsByEntity, globalOpts) => {
     const passed = nextBreak;
     while (nextBreak < breaks.length && breaks[nextBreak] <= pt.ms) nextBreak++;
     if (nextBreak > passed) flushSegment();
-    const outPt = valueAt(outdoorSeries, pt.ms);
-    const outTemp = outPt?.n ?? outdoorTempNow;
+    const outTemp = outdoorAt(pt.ms);
     const deltaT = outTemp !== null ? pt.n - outTemp : null;
     const coolingAllowed =
       heatingAt(heatSeries, pt.ms, !!heatId) === "off" &&
-      isWindowClosedAt(winSeries, pt.ms) &&
+      windowAt(winSeries, pt.ms, !!winId) === "closed" &&
       deltaT !== null &&
       deltaT >= minDeltaT;
 
@@ -265,8 +304,10 @@ export const analyzeRoomCooling = (roomCfg, hass, rowsByEntity, globalOpts) => {
     tauHours: rawRate && meanDelta ? Math.round(meanDelta / rawRate) : normRate > 0 ? Math.round(10 / normRate) : null,
     sampleHours: Math.round(sampleHours * 10) / 10,
     measuredHours: segments.length ? Math.round(sampleHours) : null,
+    measuredPeriods: segments.length,
+    measuredDays: validDayStarts.size,
     measuringNow,
-    why: normRate === null && rowsByEntity ? whyNoResult({ tempSeries, outdoorSeries, outdoorTempNow, heatSeries, heatId, winSeries, minDeltaT, nowMs }) : [],
+    why: normRate === null && rowsByEntity ? whyNoResult({ tempSeries, tempGaps, outdoorAt, heatSeries, heatId, winSeries, winId, minDeltaT, nowMs }) : [],
     validDayStarts,
     moreInfoEntity: tempId || climId || null,
   };
@@ -293,14 +334,15 @@ export const computeEfficiencyModel = (hass, config = {}, rowsByEntity = null, n
   const heatId = isEntityId(c.heating_active) ? c.heating_active.trim() : null;
 
   const outdoorTempNow = num(outId ? states[outId] : null) ?? toNum(weatherId ? states[weatherId]?.attributes?.temperature : null);
-  const outdoorSeries = outId ? parseSeries(rowsByEntity?.[outId]).filter((p) => p.n !== null) : [];
-  const globalHeatSeries = heatId ? parseSeries(rowsByEntity?.[heatId]) : [];
+  const { series: outdoorSeries, gaps: outdoorGaps } = parseReadings(outId ? rowsByEntity?.[outId] : []);
+  const globalHeatSeries = heatId ? heatSeriesOf(rowsByEntity?.[heatId], states[heatId]) : [];
   const globalHeatingOffNow = heatId ? isHeatingStateOff(states[heatId]) : true;
 
   const rawRooms = Array.isArray(c.rooms) && c.rooms.length ? c.rooms : discoverEfficiencyRooms(hass);
   const analyzed = rawRooms.map((r) => {
     const res = analyzeRoomCooling(r, hass, rowsByEntity, {
       outdoorSeries,
+      outdoorGaps,
       globalHeatSeries,
       globalHeatId: heatId,
       nowMs,

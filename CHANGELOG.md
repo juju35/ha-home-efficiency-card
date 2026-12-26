@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.0 - 2026-12-26
+
+### Features
+- The days a room's result comes from are shown after its hours, and the number of cooling periods in the tooltip (#12).
+- **Why?** also tells when the window's state or the indoor temperature is not known (#12).
+
+### Fixes
+- A thermostat that is unavailable but keeps its last action (`idle`) is no longer taken as at rest (#12).
+- A `window` without a known state (no history, or before its first state) is no longer taken as closed. One closed for longer than the recorder keeps is still read, from its current state (#12).
+- An indoor or outdoor temperature unavailable for more than 15 minutes ends the measurement, instead of being read through (#12).
+
 ## 1.2.0 - 2026-12-24
 
 ### Features

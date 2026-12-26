@@ -304,6 +304,45 @@ test("the hours measured are on the row of a room, not those of a static cooling
   card.setConfig({ weather_entity: "weather.home", rooms: [{ name: "Room", temperature: "sensor.t" }, { name: "Static", cooling_rate: 0.2 }] });
   card._history.rowsByEntity = { "sensor.t": COOLING.temp };
   card.hass = hassOf({ "weather.home": st("cloudy", { temperature: 5 }), "sensor.t": st(18) });
-  assert.match(card.shadowRoot.innerHTML, /<span>Room<\/span><small>6 h<\/small>/);
+  assert.match(card.shadowRoot.innerHTML, /<span>Room<\/span><small>6 h · 1 d<\/small>/);
+  assert.match(card.shadowRoot.innerHTML, /title="6 h of cooling measured · Periods: 1, days: 1"/);
   assert.match(card.shadowRoot.innerHTML, /<span>Static<\/span><\/span>/);
+});
+
+test("a thermostat away that keeps its last action is no confirmed rest (#12)", () => {
+  const withAction = load().withActions;
+  assert.deepEqual(plain(withAction([{ s: "unavailable", a: { hvac_action: "idle" }, lu: 1 }, { s: "auto", a: { hvac_action: "idle" }, lu: 2 }]).map((r) => r.s)), ["unavailable", "idle"]);
+  const now = (state) => roomOf({ climate: "climate.room" }, {}, {}, { "climate.room": st(state, { hvac_action: "idle" }) }).measuringNow;
+  assert.equal(now("auto"), true);
+  assert.equal(now("unavailable"), false);
+});
+
+test("a window whose state is not known is not taken as closed (#12)", () => {
+  const { at } = COOLING;
+  const room = { window: "binary_sensor.window" };
+  const unknown = [{ cause: "window_unknown", hours: 48 }];
+  assert.deepEqual(plain(roomOf(room, {}).why), unknown);
+  assert.deepEqual(plain(roomOf(room, { "binary_sensor.window": [{ s: "unavailable", lu: at(-1) }] }).why), unknown);
+  // Its first state comes after 5 h 30: only what follows could be measured
+  assert.equal(roomOf(room, { "binary_sensor.window": [{ s: "off", lu: at(5.5) }] }).measuredHours, null);
+  // Closed for longer than the recorder keeps: its current state tells since when
+  const since = (h) => ({ "binary_sensor.window": { ...st("off"), last_changed: new Date(at(h) * 1000).toISOString() } });
+  assert.equal(roomOf(room, {}, {}, since(-1)).measuredHours, 6);
+  assert.equal(roomOf(room, {}, {}, since(5.5)).measuredHours, null);
+});
+
+test("a temperature sensor away ends the measurement, a silent one or a short cut does not (#12)", () => {
+  const { at, temp } = COOLING;
+  const away = (from, to) => [{ s: "unavailable", lu: at(from) }, { s: "19", lu: at(to) }];
+  const sorted = (rows) => rows.sort((a, b) => a.lu - b.lu);
+  const one = { min_segment_hours: 1 };
+  const indoor = (from, to) => roomOf({}, { "sensor.t": sorted([...temp, ...away(from, to)]) }, one);
+  assert.equal(roomOf({}, {}, one).measuredPeriods, 1);
+  assert.equal(indoor(2.5, 3).measuredPeriods, 2);
+  assert.equal(indoor(2.5, 2.6).measuredPeriods, 1);
+  const outdoor = (...gap) => roomOf({}, { "sensor.out": [{ s: "5", lu: at(-1) }, ...gap] }, { ...one, outdoor_temperature: "sensor.out" }, { "sensor.out": st(5) });
+  assert.equal(outdoor().measuredHours, 6);
+  assert.equal(outdoor({ s: "unknown", lu: at(2.5) }, { s: "5", lu: at(3.5) }).measuredPeriods, 2);
+  // Away until now: the current temperature does not stand in for it
+  assert.equal(outdoor({ s: "unavailable", lu: at(2.5) }).measuredHours, 2);
 });

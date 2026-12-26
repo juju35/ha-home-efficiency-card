@@ -62,7 +62,7 @@ export const load = () => {
   vm.createContext(sandbox);
   return vm.runInContext(
     `${source}
-    ({ STRINGS, LANGUAGES, computeEfficiencyModel, analyzeRoomCooling, discoverEfficiencyRooms,
+    ({ STRINGS, LANGUAGES, computeEfficiencyModel, withActions, analyzeRoomCooling, discoverEfficiencyRooms,
        houseThermalArtSvg, ringGaugeSvg,
        HomeEfficiencyCard: customElements.get("home-efficiency-card"),
        HomeEfficiencyMiniCard: customElements.get("home-efficiency-mini-card"),

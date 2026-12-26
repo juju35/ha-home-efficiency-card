@@ -330,8 +330,8 @@ export class HomeEfficiencyBase extends HTMLElement {
       const rateTxt = rm.normRate !== null ? `${fmtNum(rm.normRate, 2, locale)} °C/h` : "—";
       const click = rm.moreInfoEntity ? ` data-act="more-info" data-entity="${esc(rm.moreInfoEntity)}" role="button" tabindex="0"` : "";
       const n = rm.measuredHours !== null ? fmtNum(rm.measuredHours, 0, locale) : "";
-      const kept = n ? ` title="${esc(this._tr("kept_hours", { n }))}"` : "";
-      const hours = n ? `<small>${esc(this._tr("hours", { n }))}</small>` : "";
+      const kept = n ? ` title="${esc(`${this._tr("kept_hours", { n })} · ${this._tr("kept_periods", { p: rm.measuredPeriods, d: rm.measuredDays })}`)}"` : "";
+      const hours = n ? `<small>${esc(`${this._tr("hours", { n })} · ${this._tr("days", { n: rm.measuredDays })}`)}</small>` : "";
       if (rm.why.length) return this._renderWhy(rm, locale);
       return `
         <div class="rm-row${rm.moreInfoEntity ? " clickable" : ""}"${click}${kept}>

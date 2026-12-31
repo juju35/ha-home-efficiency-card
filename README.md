@@ -12,6 +12,9 @@
 
 <p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/images/icon.svg" alt="Home Efficiency Card" width="120"></p>
 
+<p align="center">💛 <b>Free and open source.</b> Support my work with a coffee or a <a href="https://github.com/juju35/ha-home-efficiency-card">star on GitHub ⭐</a><br>
+<a href="https://buymeacoffee.com/julienstep9"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="36"></a></p>
+
 Illustrated Lovelace cards for Home Assistant **thermal efficiency**: compare how fast each room cools down when heating is off (and windows are closed), normalized for indoor-outdoor temperature difference (`°C/h @ 10 °C ΔT`) so rooms measured on different nights can be compared fairly at similar weather.
 
 The cards work **autonomously** from Home Assistant history — point them at your room temperature sensors, thermostats (`climate`) and an outdoor temperature (or `weather`) entity, and they isolate valid heating-off segments, compute each room's thermal time constant `τ`, rank rooms by heat loss, and build the 30-day measurement strip automatically.

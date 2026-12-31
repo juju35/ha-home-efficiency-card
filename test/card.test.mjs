@@ -219,6 +219,27 @@ const roomOf = (room, rows, config = {}, states = {}) =>
     NOW,
   ).rooms[0];
 
+test("history_days: the period read, the strip and the hours of Why? follow it (#17)", () => {
+  for (const [given, days] of [[undefined, 30], [10, 10], ["7", 7], [1, 3], [90, 30], [9.6, 10], ["", 30], ["often", 30]]) {
+    const config = { history_days: given, outdoor_temperature: "sensor.out", rooms: [{ name: "Room", temperature: "sensor.t" }] };
+    assert.equal(computeEfficiencyModel(hassOf({}), config, null, NOW).timeline30d.length, days, String(given));
+    const card = new HomeEfficiencyCard();
+    const asked = [];
+    card.setConfig(config);
+    card.hass = hassOf({ "sensor.out": st(5), "sensor.t": st(18) }, { callWS: async (msg) => (asked.push(msg), {}) });
+    assert.equal(Math.round((Date.parse(asked[0].end_time) - Date.parse(asked[0].start_time)) / DAY), days, String(given));
+    const html = card.shadowRoot.innerHTML;
+    assert.match(html, new RegExp(`--days:${days}"`));
+    assert.match(html, new RegExp(`${days}-day measurements`));
+    assert.equal((html.match(/class="day-dot/g) || []).length, days);
+  }
+  // A heating on for 20 days: only the hours of the period are told
+  const heated = { temp: [{ s: "20", lu: (NOW - 25 * DAY) / 1000 }], valve: [{ s: "on", lu: (NOW - 25 * DAY) / 1000 }] };
+  const why = (history_days) => plain(roomOf({ heating_active: "binary_sensor.valve" }, { "sensor.t": heated.temp, "binary_sensor.valve": heated.valve }, { history_days }).why);
+  assert.deepEqual(why(10), [{ cause: "heating", hours: 240 }]);
+  assert.deepEqual(why(), [{ cause: "heating", hours: 600 }]);
+});
+
 test("heating_active of a room comes before its thermostat and the global one (#12)", () => {
   const row = (s) => [{ s, lu: COOLING.at(-1) }];
   const rows = { "binary_sensor.valve": row("off"), "climate.room": row("heating"), "binary_sensor.boiler": row("on") };

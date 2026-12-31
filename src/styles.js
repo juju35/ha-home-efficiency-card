@@ -198,7 +198,7 @@ export const STYLE = `
   .strip { padding: 10px 12px; border-radius: 10px; background: var(--ef-tile); }
   .strip-head { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 600; color: var(--secondary-text-color); margin-bottom: 8px; }
   .strip-head strong { color: var(--primary-text-color); }
-  .dots { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 3px; align-items: center; justify-items: center; height: 16px; }
+  .dots { display: grid; grid-template-columns: repeat(var(--days, 30), minmax(0, 1fr)); gap: 3px; align-items: center; justify-items: center; height: 16px; }
   .day-dot { width: 100%; max-width: 9px; aspect-ratio: 1; border-radius: 50%; background: var(--ef-track); }
   .day-dot.hit { background: var(--ef-accent); transform: scale(1.25); }
   .day-dot.now { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ef-measuring) 40%, transparent); background: var(--ef-measuring); transform: scale(1.35); }

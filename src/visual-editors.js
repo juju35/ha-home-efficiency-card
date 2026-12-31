@@ -4,9 +4,11 @@
 import { LANGUAGES } from "./core.js";
 import {
   DEFAULT_CRIT_RATE,
+  DEFAULT_HISTORY_DAYS,
   DEFAULT_MIN_DELTA_T,
   DEFAULT_MIN_SEGMENT_HOURS,
   DEFAULT_WARN_RATE,
+  MIN_HISTORY_DAYS,
 } from "./efficiency-math.js";
 import { lang, t } from "./helpers.js";
 
@@ -15,6 +17,7 @@ export class HomeEfficiencyEditorBase extends HTMLElement {
     return {
       min_delta_t: DEFAULT_MIN_DELTA_T,
       min_segment_hours: DEFAULT_MIN_SEGMENT_HOURS,
+      history_days: DEFAULT_HISTORY_DAYS,
       warning_rate: DEFAULT_WARN_RATE,
       critical_rate: DEFAULT_CRIT_RATE,
       show_history: true,
@@ -65,6 +68,7 @@ export class HomeEfficiencyEditorBase extends HTMLElement {
         schema: [
           { name: "min_delta_t", selector: { number: { min: 1, max: 20, step: 0.5, mode: "box" } } },
           { name: "min_segment_hours", selector: { number: { min: 0.5, max: 12, step: 0.5, mode: "box" } } },
+          { name: "history_days", selector: { number: { min: MIN_HISTORY_DAYS, max: DEFAULT_HISTORY_DAYS, step: 1, mode: "box" } } },
           { name: "warning_rate", selector: { number: { min: 0.05, max: 2, step: 0.05, mode: "box" } } },
           { name: "critical_rate", selector: { number: { min: 0.1, max: 3, step: 0.05, mode: "box" } } },
         ],

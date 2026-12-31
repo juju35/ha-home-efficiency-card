@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Features
+- **`history_days`**: the days of history the results come from, 3 to 30 (30 by default, as before). The strip shows as many days. Also in the visual editor (#17).
+
 ### Performance
 - The JavaScript files of the release are minified: they are about a quarter smaller, so dashboards download and read them faster. Nothing else changes.
 

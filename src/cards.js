@@ -7,7 +7,7 @@ import {
   computeEfficiencyModel,
   DAY_MS,
   discoverEfficiencyRooms,
-  HISTORY_DAYS,
+  historyDays,
   isEntityId,
   withActions,
 } from "./efficiency-math.js";
@@ -137,7 +137,8 @@ export class HomeEfficiencyBase extends HTMLElement {
   _maybeFetchHistory() {
     const entities = this._watchedIds().filter((id) => !id.startsWith("weather."));
     if (!entities.length || typeof this._hass?.callWS !== "function") return;
-    const key = entities.join(",");
+    const days = historyDays(this._config);
+    const key = `${days}|${entities.join(",")}`;
     const stateSig = entities.map((id) => this._hass?.states?.[id]?.last_updated || "").join("|");
     const stale = Date.now() - this._history.fetchedAt > HISTORY_TTL;
     const changed = this._history.key !== key || this._history.stateSig !== stateSig;
@@ -145,7 +146,7 @@ export class HomeEfficiencyBase extends HTMLElement {
 
     this._history.pending = true;
     const now = Date.now();
-    const start = new Date(now - HISTORY_DAYS * DAY_MS).toISOString();
+    const start = new Date(now - days * DAY_MS).toISOString();
     const end = new Date(now).toISOString();
     // The thermostats are read with their attributes: their action (idle, heating) is one of them
     const read = (ids, attributes) =>
@@ -386,9 +387,9 @@ export class HomeEfficiencyBase extends HTMLElement {
 
     return `
       <div class="strip">
-        <div class="strip-head"><span>${esc(this._tr("history_30d"))}</span><strong>${esc(countLabel)}</strong></div>
-        <div class="dots">${dots}</div>
-        <div class="strip-ax"><span>${esc(this._tr("days_ago", { d: 30 }))}</span><span>${esc(this._tr("days_ago", { d: 15 }))}</span><span>${esc(this._tr("today"))}</span></div>
+        <div class="strip-head"><span>${esc(this._tr("history_30d", { n: days.length }))}</span><strong>${esc(countLabel)}</strong></div>
+        <div class="dots" style="--days:${days.length}">${dots}</div>
+        <div class="strip-ax"><span>${esc(this._tr("days_ago", { d: days.length }))}</span><span>${esc(this._tr("days_ago", { d: Math.round(days.length / 2) }))}</span><span>${esc(this._tr("today"))}</span></div>
       </div>
     `;
   }

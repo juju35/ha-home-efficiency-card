@@ -23,7 +23,7 @@ The cards work **autonomously** from Home Assistant history — point them at yo
 
 | Card | Type | What it shows |
 |---|---|---|
-| [Home Efficiency](#home-efficiency) | `custom:home-efficiency-card` | Cross-section house envelope header, thermal grade (`A–E`), outdoor ΔT, best/weakest room, ranked cooling bars and 30-day measurement strip. |
+| [Home Efficiency](#home-efficiency) | `custom:home-efficiency-card` | Cross-section house envelope header, thermal grade (`A–E`), outdoor ΔT, best/weakest room, ranked cooling bars and measurement strip (30 days by default). |
 | [Home Efficiency mini](#home-efficiency-mini) | `custom:home-efficiency-mini-card` | Two lines with a circular thermal grade ring, average normalized cooling rate, best vs weakest room and zoom to the full card. |
 
 | Home Efficiency Card | Home Efficiency Mini Card |
@@ -34,9 +34,9 @@ The cards work **autonomously** from Home Assistant history — point them at yo
 
 - Two cards: **Home Efficiency** (`custom:home-efficiency-card`) and **Home Efficiency mini** (`custom:home-efficiency-mini-card`), the mini card opening the full card in place
 - **Illustrated 90 px header**: cross-section thermal house envelope with per-room tinting (green, amber or red by heat-loss tier) and animated heat-loss waves while actively measuring cooling; follows Home Assistant's light and dark themes (`illustration_theme` forces day or night)
-- **Weather-normalized room comparison**: isolates continuous segments from 30-day history where heating is `off`/`idle`, windows are closed, and indoor-outdoor `ΔT ≥ min_delta_t` (`4 °C` by default), then normalizes cooling rate to `10 °C ΔT` and derives thermal time constant `τ`
+- **Weather-normalized room comparison**: isolates continuous segments from the last 30 days (`history_days`) where heating is `off`/`idle`, windows are closed, and indoor-outdoor `ΔT ≥ min_delta_t` (`4 °C` by default), then normalizes cooling rate to `10 °C ΔT` and derives thermal time constant `τ`
 - **Envelope score & ranking**: ranks rooms from best insulated to fastest heat loss, computes an overall `0–100` score and letter grade (`A`–`E`), and highlights rooms exceeding `warning_rate` or `critical_rate`
-- **30-day measurement strip**: dot-matrix timeline marking every day with valid heating-off measurements
+- **Measurement strip**: dot-matrix timeline marking every day with valid heating-off measurements
 - Visual editor for both cards, `climate` / temperature auto-discovery, compact mode (`compact: true` or `home-efficiency-mini-card`), 22 languages (see [Translations](#translations)), single bundle with no external dependency
 
 ## Supported integrations
@@ -47,7 +47,7 @@ The cards work with any standard Home Assistant temperature, climate, window and
 |---|---|
 | [Sensor](https://www.home-assistant.io/integrations/sensor/) / [Weather](https://www.home-assistant.io/integrations/weather/) (built in) | Room temperature sensors and `outdoor_temperature` (or `weather_entity` temperature attribute) |
 | [Climate](https://www.home-assistant.io/integrations/climate/) / [Binary sensor](https://www.home-assistant.io/integrations/binary_sensor/) (built in) | Optional per-room `climate`, `window` contact sensors and global `heating_active` entity to keep only closed-window, heating-off segments |
-| [History](https://www.home-assistant.io/integrations/history/) / [Recorder](https://www.home-assistant.io/integrations/recorder/) (built in) | 30-day history (`history/history_during_period`) to extract cooling segments and compute normalized heat-loss rates automatically |
+| [History](https://www.home-assistant.io/integrations/history/) / [Recorder](https://www.home-assistant.io/integrations/recorder/) (built in) | History of the last 30 days, or `history_days` (`history/history_during_period`) to extract cooling segments and compute normalized heat-loss rates automatically |
 
 ## Prerequisites
 
@@ -127,12 +127,13 @@ rooms:
 | `heating_active` | — | Both: global boiler/heating `binary_sensor`, `switch` or `climate` |
 | `min_delta_t` | `4` | Both: minimum indoor-outdoor temperature difference (°C) required for a cooling segment |
 | `min_segment_hours` | `2` | Both: minimum heating-off segment duration (hours) |
+| `history_days` | `30` | Both: days of history read, `3` to `30`, and as many dots on the strip. Home Assistant's recorder keeps 10 days unless `purge_keep_days` says otherwise |
 | `warning_rate` | `0.35` | Both: warning threshold (°C/h normalized at `10 °C ΔT`) |
 | `critical_rate` | `0.60` | Both: critical threshold (°C/h normalized at `10 °C ΔT`) |
 | `icon` | Home thermometer | Both: custom MDI icon (e.g. `mdi:home-thermometer`) |
-| `show_history` | `true` | Both: show the 30-day measurement dot-strip timeline |
+| `show_history` | `true` | Both: show the measurement dot-strip timeline |
 | `animations` | `true` | Both: animate heat-loss waves when measuring cooling |
-| `compact` | `false` | Full card: cap rooms to 4 and hide the 30-day strip |
+| `compact` | `false` | Full card: cap rooms to 4 and hide the measurement strip |
 | `illustration_theme` | `auto` | Both: `auto` (follow Home Assistant's theme), `day` or `night` |
 | `language` | Home Assistant's | Both: override the card language (22 languages) |
 
@@ -170,7 +171,7 @@ rooms:
 
 ## How it works
 
-- **Cooling segment detection**: over the last 30 days (`history/history_during_period`, cached 5 minutes), each room's temperature series is scanned for contiguous intervals lasting at least `min_segment_hours` where its `climate` (or `heating_active`) is `off`/`idle`, `window` is closed, the temperature has not climbed back more than `0.25 °C` above its lowest point (solar gain or heating, however slowly it rises), and `T_in - T_out ≥ min_delta_t`.
+- **Cooling segment detection**: over the last `history_days` (30 by default, `history/history_during_period`, cached 5 minutes), each room's temperature series is scanned for contiguous intervals lasting at least `min_segment_hours` where its `climate` (or `heating_active`) is `off`/`idle`, `window` is closed, the temperature has not climbed back more than `0.25 °C` above its lowest point (solar gain or heating, however slowly it rises), and `T_in - T_out ≥ min_delta_t`.
 - **Heating state**: a thermostat is read by its action (`hvac_action`: `idle`, `heating`), not by its mode; without an action, only `off` counts as a rest. A time when the state of the heating is not known is never measured. A heating cycle or an open window ends the segment, even between two temperature readings.
 - **Data that is missing is not a rest**: a thermostat that is unavailable is not at rest, even if it keeps its last action. A `window` whose state is not known is not taken as closed. A temperature sensor, indoor or outdoor, that says it is unavailable for more than 15 minutes ends the segment; a sensor that stays silent because the temperature is steady does not.
 - **Hours measured**: shown next to the name of each room, to tell how much its rate rests on.

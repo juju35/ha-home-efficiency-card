@@ -5,7 +5,13 @@ import { clamp, domainOf, num, t, toNum, valid } from "./helpers.js";
 
 export const DAY_MS = 86400000;
 export const HOUR_MS = 3600000;
-export const HISTORY_DAYS = 30;
+export const DEFAULT_HISTORY_DAYS = 30;
+export const MIN_HISTORY_DAYS = 3;
+/** The days of history read (`history_days`): 3 to 30, 30 when it is not a number. */
+export const historyDays = (config) => {
+  const n = toNum(config?.history_days);
+  return n === null ? DEFAULT_HISTORY_DAYS : clamp(Math.round(n), MIN_HISTORY_DAYS, DEFAULT_HISTORY_DAYS);
+};
 export const DEFAULT_MIN_DELTA_T = 4;
 export const DEFAULT_MIN_SEGMENT_HOURS = 2;
 export const MAX_REBOUND = 0.25; // °C above the coldest point of a segment before it counts as warming up
@@ -110,14 +116,14 @@ const isHeatingStateOff = (s) => heatingOf(heatingValue(s)) === "off";
 /** A history answer with a thermostat's action in place of its mode ("auto" does not say whether it heats). */
 export const withActions = (rows) => (rows || []).map((r) => ({ ...r, s: actionOf(r.s ?? r.state, r.a ?? r.attributes) }));
 
-// Why a room has no result: the hours of the last 30 days lost to each cause, from its first reading on, the longest
+// Why a room has no result: the hours of the period lost to each cause, from its first reading on, the longest
 // first. `short`: the rest was there, but never long enough (or the room did not cool).
 const WHY_STEP = 15 * 60000;
-const whyNoResult = ({ tempSeries, tempGaps, outdoorAt, heatSeries, heatId, winSeries, winId, minDeltaT, nowMs }) => {
+const whyNoResult = ({ tempSeries, tempGaps, outdoorAt, heatSeries, heatId, winSeries, winId, minDeltaT, days, nowMs }) => {
   if (!tempSeries.length) return [{ cause: "history", hours: null }];
   const lost = { indoor: 0, heating: 0, unknown: 0, window: 0, window_unknown: 0, delta: 0, outdoor: 0, short: 0 };
   let i = 0;
-  for (let ms = Math.max(tempSeries[0].ms, nowMs - HISTORY_DAYS * DAY_MS); ms < nowMs; ms += WHY_STEP) {
+  for (let ms = Math.max(tempSeries[0].ms, nowMs - days * DAY_MS); ms < nowMs; ms += WHY_STEP) {
     while (i + 1 < tempSeries.length && tempSeries[i + 1].ms <= ms) i++;
     const out = outdoorAt(ms);
     const heat = heatingAt(heatSeries, ms, !!heatId);
@@ -183,7 +189,7 @@ export const coolingStart = (readings) => {
 };
 
 export const analyzeRoomCooling = (roomCfg, hass, rowsByEntity, globalOpts) => {
-  const { outdoorSeries, outdoorGaps, globalHeatSeries, globalHeatId, outdoorTempNow, minDeltaT, minSegHours, nowMs } = globalOpts;
+  const { outdoorSeries, outdoorGaps, globalHeatSeries, globalHeatId, outdoorTempNow, minDeltaT, minSegHours, days, nowMs } = globalOpts;
   const states = hass?.states || {};
   const tempId = isEntityId(roomCfg.temperature) ? roomCfg.temperature.trim() : null;
   const climId = isEntityId(roomCfg.climate) ? roomCfg.climate.trim() : null;
@@ -307,7 +313,7 @@ export const analyzeRoomCooling = (roomCfg, hass, rowsByEntity, globalOpts) => {
     measuredPeriods: segments.length,
     measuredDays: validDayStarts.size,
     measuringNow,
-    why: normRate === null && rowsByEntity ? whyNoResult({ tempSeries, tempGaps, outdoorAt, heatSeries, heatId, winSeries, winId, minDeltaT, nowMs }) : [],
+    why: normRate === null && rowsByEntity ? whyNoResult({ tempSeries, tempGaps, outdoorAt, heatSeries, heatId, winSeries, winId, minDeltaT, days, nowMs }) : [],
     validDayStarts,
     moreInfoEntity: tempId || climId || null,
   };
@@ -326,6 +332,7 @@ export const computeEfficiencyModel = (hass, config = {}, rowsByEntity = null, n
   const states = hass?.states || {};
   const minDeltaT = toNum(c.min_delta_t) ?? DEFAULT_MIN_DELTA_T;
   const minSegHours = toNum(c.min_segment_hours) ?? DEFAULT_MIN_SEGMENT_HOURS;
+  const days = historyDays(c);
   const warnRate = toNum(c.warning_rate) ?? DEFAULT_WARN_RATE;
   const critRate = toNum(c.critical_rate) ?? DEFAULT_CRIT_RATE;
 
@@ -349,6 +356,7 @@ export const computeEfficiencyModel = (hass, config = {}, rowsByEntity = null, n
       outdoorTempNow,
       minDeltaT,
       minSegHours,
+      days,
       globalHeatingOffNow,
     });
     const g = gradeFromRate(res.normRate, warnRate, critRate);
@@ -389,7 +397,7 @@ export const computeEfficiencyModel = (hass, config = {}, rowsByEntity = null, n
   const allDays = new Set();
   for (const r of analyzed) for (const d of r.validDayStarts) allDays.add(d);
   const timeline30d = [];
-  for (let i = HISTORY_DAYS - 1; i >= 0; i--) {
+  for (let i = days - 1; i >= 0; i--) {
     const dayStartMs = todayUtc - i * DAY_MS;
     timeline30d.push({ dayStartMs, active: allDays.has(dayStartMs), isToday: i === 0, measuring: i === 0 && measuringNow });
   }

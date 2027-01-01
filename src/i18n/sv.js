@@ -51,7 +51,7 @@ export default {
   ed_appearance: "Utseende & beteende",
   ed_icon: "Anpassad ikon",
   ed_show_history: "Mätlinje",
-  ed_animations: "Värmeanimationer",
+  ed_animations: "Animationer",
   ed_compact: "Kompakt läge",
   ed_zoom: "Förstoringsknapp",
   ed_illustration_theme: "Illustrationstema",

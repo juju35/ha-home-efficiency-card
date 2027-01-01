@@ -51,7 +51,7 @@ export default {
   ed_appearance: "Vzhľad a správanie",
   ed_icon: "Vlastná ikona",
   ed_show_history: "Pás meraní",
-  ed_animations: "Tepelné animácie",
+  ed_animations: "Animácie",
   ed_compact: "Kompaktný režim",
   ed_zoom: "Tlačidlo zväčšenia",
   ed_illustration_theme: "Motív ilustrácie",

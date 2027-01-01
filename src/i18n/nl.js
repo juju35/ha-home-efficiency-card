@@ -51,7 +51,7 @@ export default {
   ed_appearance: "Uiterlijk en gedrag",
   ed_icon: "Aangepast pictogram",
   ed_show_history: "Meetbalk",
-  ed_animations: "Warmte-animaties",
+  ed_animations: "Animaties",
   ed_compact: "Compacte modus",
   ed_zoom: "Vergrootknop",
   ed_illustration_theme: "Illustratiethema",

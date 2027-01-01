@@ -51,7 +51,7 @@ export default {
   ed_appearance: "Darstellung & Verhalten",
   ed_icon: "Eigenes Symbol",
   ed_show_history: "Messleiste",
-  ed_animations: "Wärme-Animationen",
+  ed_animations: "Animationen",
   ed_compact: "Kompaktmodus",
   ed_zoom: "Vergrößerungs-Button",
   ed_illustration_theme: "Illustrationsthema",

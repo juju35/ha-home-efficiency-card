@@ -51,7 +51,7 @@ export default {
   ed_appearance: "Apparence & comportement",
   ed_icon: "Icône personnalisée",
   ed_show_history: "Frise de mesures",
-  ed_animations: "Animations thermiques",
+  ed_animations: "Animations",
   ed_compact: "Mode compact",
   ed_zoom: "Bouton d'agrandissement",
   ed_illustration_theme: "Thème de l'illustration",

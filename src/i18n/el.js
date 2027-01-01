@@ -51,7 +51,7 @@ export default {
   ed_appearance: "Εμφάνιση & συμπεριφορά",
   ed_icon: "Προσαρμοσμένο εικονίδιο",
   ed_show_history: "Λωρίδα μετρήσεων",
-  ed_animations: "Θερμικά εφέ",
+  ed_animations: "Κινούμενα σχέδια",
   ed_compact: "Συμπτυγμένη προβολή",
   ed_zoom: "Κουμπί μεγέθυνσης",
   ed_illustration_theme: "Θέμα εικόνας",

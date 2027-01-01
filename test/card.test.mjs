@@ -401,3 +401,25 @@ test("last_report: its history is asked for, but a report alone redraws nothing 
   off.hass = hass;
   assert.ok(!asked.at(-1).entity_ids.includes("sensor.seen"), "not read while the limit is off");
 });
+
+test("the history is asked for every five minutes, not at each reading, and Why? works nothing out again", async () => {
+  let asked = 0;
+  const card = new HomeEfficiencyCard();
+  card.setConfig({ outdoor_temperature: "sensor.out", rooms: [{ name: "Room", temperature: "sensor.t" }] });
+  const at = (n) => hassOf({ "sensor.out": st(5), "sensor.t": { ...st(18 + n / 10), last_updated: new Date(NOW + n * 1000).toISOString() } }, { callWS: async () => (asked++, {}) });
+  card.hass = at(0);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(asked, 1);
+  card.hass = at(1);
+  card.hass = at(2);
+  assert.equal(asked, 1);
+  const model = card._model();
+  card._why = "Room";
+  card._render();
+  assert.equal(card._model(), model);
+  card.hass = at(3);
+  assert.notEqual(card._model(), model);
+  card._history.fetchedAt -= 6 * 60000;
+  card.hass = at(4);
+  assert.equal(asked, 2);
+});

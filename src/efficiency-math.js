@@ -90,12 +90,15 @@ const heatSeriesOf = (rows, state) => withLiveState(parseSeries(rows), state, he
 
 const valueAt = (series, ms, fallback = null) => {
   if (!series.length) return fallback;
-  let cur = series[0];
-  for (const p of series) {
-    if (p.ms <= ms) cur = p;
-    else break;
+  // A month of readings is thousands of them, asked for at each one: halved, never read through
+  let lo = 0;
+  let hi = series.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (series[mid].ms <= ms) lo = mid + 1;
+    else hi = mid;
   }
-  return cur;
+  return series[Math.max(0, lo - 1)];
 };
 
 const HEATING_OFF = new Set(["off", "idle", "standby", "false", "0"]);

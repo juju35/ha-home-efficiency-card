@@ -61,7 +61,7 @@ export class HomeEfficiencyBase extends HTMLElement {
     this._outside = watchOutside(this, () => this._onOutside());
     this.shadowRoot.addEventListener("click", (ev) => this._onClick(ev));
     this.shadowRoot.addEventListener("keydown", (ev) => this._onKeydown(ev));
-    this._history = { rowsByEntity: null, fetchedAt: 0, key: null, stateSig: null, pending: false };
+    this._history = { rowsByEntity: null, fetchedAt: 0, key: null, pending: false };
     this._expanded = false;
   }
 
@@ -143,9 +143,9 @@ export class HomeEfficiencyBase extends HTMLElement {
     if (!entities.length || typeof this._hass?.callWS !== "function") return;
     const days = historyDays(this._config);
     const key = `${days}|${[...entities, ...reports].join(",")}`;
-    const stateSig = entities.map((id) => this._hass?.states?.[id]?.last_updated || "").join("|");
     const stale = Date.now() - this._history.fetchedAt > HISTORY_TTL;
-    const changed = this._history.key !== key || this._history.stateSig !== stateSig;
+    // A new reading waits for the next one: a month of history is not asked for at each of them
+    const changed = this._history.key !== key;
     if (this._history.pending || (!stale && !changed && this._history.rowsByEntity !== null)) return;
 
     this._history.pending = true;
@@ -170,11 +170,11 @@ export class HomeEfficiencyBase extends HTMLElement {
       .then(([res, acts]) => {
         const rows = { ...res };
         for (const id of climates) rows[id] = withActions(acts?.[id]);
-        this._history = { rowsByEntity: rows, fetchedAt: Date.now(), key, stateSig, pending: false };
+        this._history = { rowsByEntity: rows, fetchedAt: Date.now(), key, pending: false };
         this._render();
       })
       .catch(() => {
-        this._history = { rowsByEntity: this._history.rowsByEntity || {}, fetchedAt: Date.now(), key, stateSig, pending: false };
+        this._history = { rowsByEntity: this._history.rowsByEntity || {}, fetchedAt: Date.now(), key, pending: false };
       });
   }
 
@@ -416,11 +416,19 @@ export class HomeEfficiencyBase extends HTMLElement {
     this._fitPill();
   }
 
+  // The results, worked out again only when what they come from changed (unfolding Why? does not), or after a minute
+  _model() {
+    const { rowsByEntity } = this._history;
+    const of = [rowsByEntity, this._config, this._signature(), this._tr("st_no_data"), Math.floor(Date.now() / 60000)];
+    if (!this._worked || this._worked.of.some((x, i) => x !== of[i])) this._worked = { of, model: computeEfficiencyModel(this._hass, this._config, rowsByEntity) };
+    return this._worked.model;
+  }
+
   _render() {
     if (!this._config) return;
     this._maybeFetchHistory();
     const locale = intlLocale(this._hass, this._config);
-    const model = computeEfficiencyModel(this._hass, this._config, this._history.rowsByEntity);
+    const model = this._model();
     this._applyHtml(this._view(model, locale));
   }
 }

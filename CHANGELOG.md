@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.0 - 2027-01-01
 
 ### Features
 - **`history_days`**: the days of history the results come from, 3 to 30 (30 by default, as before). The strip shows as many days. Also in the visual editor (#17).

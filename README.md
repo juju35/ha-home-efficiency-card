@@ -128,6 +128,8 @@ rooms:
 | `min_delta_t` | `4` | Both: minimum indoor-outdoor temperature difference (°C) required for a cooling segment |
 | `min_segment_hours` | `2` | Both: minimum heating-off segment duration (hours) |
 | `history_days` | `30` | Both: days of history read, `3` to `30`, and as many dots on the strip. Home Assistant's recorder keeps 10 days unless `purge_keep_days` says otherwise |
+| `min_rooms` | `0` | Both: rooms with a result before the grade of the whole home is given; until then *Still measuring*, the rooms keeping their own results. At most the rooms of the card |
+| `min_days` | `0` | Both: the same, for the days with a cooling measured, all rooms together. At most `history_days` |
 | `max_report_gap` | — | Both, YAML only: longest time without a report, in minutes, for the rooms with a `last_report`. Beyond it, the cooling period ends and **Why?** says so. Off by default; a room can have its own ([silent sensors](#silent-sensors)) |
 | `warning_rate` | `0.35` | Both: warning threshold (°C/h normalized at `10 °C ΔT`) |
 | `critical_rate` | `0.60` | Both: critical threshold (°C/h normalized at `10 °C ΔT`) |

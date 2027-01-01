@@ -51,7 +51,7 @@ export default {
   ed_appearance: "Aspect și comportament",
   ed_icon: "Pictogramă proprie",
   ed_show_history: "Bandă măsurători",
-  ed_animations: "Animații termice",
+  ed_animations: "Animații",
   ed_compact: "Mod compact",
   ed_zoom: "Buton extindere",
   ed_illustration_theme: "Temă ilustrație",

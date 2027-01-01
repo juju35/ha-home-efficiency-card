@@ -51,7 +51,7 @@ export default {
   ed_appearance: "Вигляд і поведінка",
   ed_icon: "Власна іконка",
   ed_show_history: "Стрічка вимірів",
-  ed_animations: "Теплові анімації",
+  ed_animations: "Анімації",
   ed_compact: "Компактний режим",
   ed_zoom: "Кнопка розгортання",
   ed_illustration_theme: "Тема ілюстрації",

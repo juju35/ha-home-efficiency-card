@@ -51,7 +51,7 @@ export default {
   ed_appearance: "Izgled i ponašanje",
   ed_icon: "Prilagođena ikona",
   ed_show_history: "Traka merenja",
-  ed_animations: "Toplotne animacije",
+  ed_animations: "Animacije",
   ed_compact: "Kompaktan prikaz",
   ed_zoom: "Dugme za uvećanje",
   ed_illustration_theme: "Tema ilustracije",

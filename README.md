@@ -133,7 +133,7 @@ rooms:
 | `critical_rate` | `0.60` | Both: critical threshold (°C/h normalized at `10 °C ΔT`) |
 | `icon` | Home thermometer | Both: custom MDI icon (e.g. `mdi:home-thermometer`) |
 | `show_history` | `true` | Both: show the measurement dot-strip timeline |
-| `animations` | `true` | Both: animate heat-loss waves when measuring cooling |
+| `animations` | `true` | Both: animate heat-loss waves when measuring cooling. `false` stops everything that moves in this card, its transitions too |
 | `compact` | `false` | Full card: cap rooms to 4 and hide the measurement strip |
 | `illustration_theme` | `auto` | Both: `auto` (follow Home Assistant's theme), `day` or `night` |
 | `language` | Home Assistant's | Both: override the card language (22 languages) |

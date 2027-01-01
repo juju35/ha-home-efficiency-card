@@ -51,7 +51,7 @@ export default {
   ed_appearance: "Izskats un darbība",
   ed_icon: "Pielāgota ikona",
   ed_show_history: "Mērījumu josla",
-  ed_animations: "Siltuma animācijas",
+  ed_animations: "Animācijas",
   ed_compact: "Kompaktais režīms",
   ed_zoom: "Palielināšanas poga",
   ed_illustration_theme: "Ilustrācijas tēma",

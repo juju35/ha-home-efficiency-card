@@ -51,7 +51,7 @@ export default {
   ed_appearance: "Megjelenés és működés",
   ed_icon: "Egyéni ikon",
   ed_show_history: "Méréssáv",
-  ed_animations: "Hő-animációk",
+  ed_animations: "Animációk",
   ed_compact: "Kompakt mód",
   ed_zoom: "Nagyítás gomb",
   ed_illustration_theme: "Illusztráció témája",

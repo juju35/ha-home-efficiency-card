@@ -5,7 +5,13 @@ import { clamp, domainOf, num, t, toNum, valid } from "./helpers.js";
 
 export const DAY_MS = 86400000;
 export const HOUR_MS = 3600000;
-export const HISTORY_DAYS = 30;
+export const DEFAULT_HISTORY_DAYS = 30;
+export const MIN_HISTORY_DAYS = 3;
+/** The days of history read (`history_days`): 3 to 30, 30 when it is not a number. */
+export const historyDays = (config) => {
+  const n = toNum(config?.history_days);
+  return n === null ? DEFAULT_HISTORY_DAYS : clamp(Math.round(n), MIN_HISTORY_DAYS, DEFAULT_HISTORY_DAYS);
+};
 export const DEFAULT_MIN_DELTA_T = 4;
 export const DEFAULT_MIN_SEGMENT_HOURS = 2;
 export const MAX_REBOUND = 0.25; // °C above the coldest point of a segment before it counts as warming up
@@ -56,6 +62,23 @@ const parseReadings = (rows) => {
   if (from !== null) gaps.push({ from, to: Infinity });
   return { series: all.filter((p) => p.n !== null), gaps };
 };
+
+/** The longest time, in ms, a room's sensor may stay without a report (`max_report_gap`, minutes); null: not watched. */
+export const reportLimit = (roomCfg, config) => {
+  const minutes = isEntityId(roomCfg?.last_report) ? toNum(roomCfg.max_report_gap ?? config?.max_report_gap) : null;
+  return minutes > 0 ? minutes * 60000 : null;
+};
+// The times `last_report` did not move for longer than that (#17). Each of its changes is a report, the temperature the
+// same or not, and so is a new temperature, often written a moment later. Nothing is said of the time before the first one.
+const reportGaps = (rows, tempSeries, limit, nowMs) => {
+  const own = limit ? parseSeries(rows).filter((p) => !isUnread(p.s)) : [];
+  if (!own.length) return [];
+  const reports = [...own, ...tempSeries.filter((p) => p.ms > own[0].ms)].sort((a, b) => a.ms - b.ms);
+  return reports.flatMap((p, i) => {
+    const next = reports[i + 1]?.ms;
+    return (next ?? nowMs) - p.ms > limit ? [{ from: p.ms + 1, to: next ?? Infinity }] : [];
+  });
+};
 const inGap = (gaps, ms) => gaps.some((g) => ms >= g.from && ms < g.to);
 
 // The current state, since when it holds: the history no longer has a contact closed for longer than the recorder keeps.
@@ -67,12 +90,15 @@ const heatSeriesOf = (rows, state) => withLiveState(parseSeries(rows), state, he
 
 const valueAt = (series, ms, fallback = null) => {
   if (!series.length) return fallback;
-  let cur = series[0];
-  for (const p of series) {
-    if (p.ms <= ms) cur = p;
-    else break;
+  // A month of readings is thousands of them, asked for at each one: halved, never read through
+  let lo = 0;
+  let hi = series.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (series[mid].ms <= ms) lo = mid + 1;
+    else hi = mid;
   }
-  return cur;
+  return series[Math.max(0, lo - 1)];
 };
 
 const HEATING_OFF = new Set(["off", "idle", "standby", "false", "0"]);
@@ -110,20 +136,21 @@ const isHeatingStateOff = (s) => heatingOf(heatingValue(s)) === "off";
 /** A history answer with a thermostat's action in place of its mode ("auto" does not say whether it heats). */
 export const withActions = (rows) => (rows || []).map((r) => ({ ...r, s: actionOf(r.s ?? r.state, r.a ?? r.attributes) }));
 
-// Why a room has no result: the hours of the last 30 days lost to each cause, from its first reading on, the longest
+// Why a room has no result: the hours of the period lost to each cause, from its first reading on, the longest
 // first. `short`: the rest was there, but never long enough (or the room did not cool).
 const WHY_STEP = 15 * 60000;
-const whyNoResult = ({ tempSeries, tempGaps, outdoorAt, heatSeries, heatId, winSeries, winId, minDeltaT, nowMs }) => {
+const whyNoResult = ({ tempSeries, tempGaps, silences, outdoorAt, heatSeries, heatId, winSeries, winId, minDeltaT, days, nowMs }) => {
   if (!tempSeries.length) return [{ cause: "history", hours: null }];
-  const lost = { indoor: 0, heating: 0, unknown: 0, window: 0, window_unknown: 0, delta: 0, outdoor: 0, short: 0 };
+  const lost = { indoor: 0, silent: 0, heating: 0, unknown: 0, window: 0, window_unknown: 0, delta: 0, outdoor: 0, short: 0 };
   let i = 0;
-  for (let ms = Math.max(tempSeries[0].ms, nowMs - HISTORY_DAYS * DAY_MS); ms < nowMs; ms += WHY_STEP) {
+  for (let ms = Math.max(tempSeries[0].ms, nowMs - days * DAY_MS); ms < nowMs; ms += WHY_STEP) {
     while (i + 1 < tempSeries.length && tempSeries[i + 1].ms <= ms) i++;
     const out = outdoorAt(ms);
     const heat = heatingAt(heatSeries, ms, !!heatId);
     const win = windowAt(winSeries, ms, !!winId);
     let cause = "short";
     if (inGap(tempGaps, ms)) cause = "indoor";
+    else if (inGap(silences, ms)) cause = "silent";
     else if (heat !== "off") cause = heat === "on" ? "heating" : "unknown";
     else if (win !== "closed") cause = win === "open" ? "window" : "window_unknown";
     else if (out === null) cause = "outdoor";
@@ -183,7 +210,7 @@ export const coolingStart = (readings) => {
 };
 
 export const analyzeRoomCooling = (roomCfg, hass, rowsByEntity, globalOpts) => {
-  const { outdoorSeries, outdoorGaps, globalHeatSeries, globalHeatId, outdoorTempNow, minDeltaT, minSegHours, nowMs } = globalOpts;
+  const { outdoorSeries, outdoorGaps, globalHeatSeries, globalHeatId, outdoorTempNow, minDeltaT, minSegHours, days, config, nowMs } = globalOpts;
   const states = hass?.states || {};
   const tempId = isEntityId(roomCfg.temperature) ? roomCfg.temperature.trim() : null;
   const climId = isEntityId(roomCfg.climate) ? roomCfg.climate.trim() : null;
@@ -194,6 +221,7 @@ export const analyzeRoomCooling = (roomCfg, hass, rowsByEntity, globalOpts) => {
   const currentTemp = num(tempState) ?? toNum(climState?.attributes?.current_temperature);
 
   const { series: tempSeries, gaps: tempGaps } = parseReadings(tempId ? rowsByEntity?.[tempId] : []);
+  const silences = reportGaps(rowsByEntity?.[String(roomCfg.last_report ?? "").trim()], tempSeries, reportLimit(roomCfg, config), nowMs);
   const outdoorAt = (ms) => (inGap(outdoorGaps, ms) ? null : (valueAt(outdoorSeries, ms)?.n ?? outdoorTempNow));
   // What tells the room heats: its own sensor, else its thermostat, else the home's
   const ownHeatId = isEntityId(roomCfg.heating_active) ? roomCfg.heating_active.trim() : climId;
@@ -239,7 +267,7 @@ export const analyzeRoomCooling = (roomCfg, hass, rowsByEntity, globalOpts) => {
   const breaks = [
     ...(heatId ? heatSeries.filter((p) => heatingOf(p.s) !== "off") : []),
     ...winSeries.filter((p) => !isWindowClosed(p.s)),
-    ...tempGaps.map((g) => ({ ms: g.from })),
+    ...[...tempGaps, ...silences].map((g) => ({ ms: g.from })),
     ...outdoorGaps.map((g) => ({ ms: g.from })),
   ]
     .map((p) => p.ms)
@@ -253,6 +281,7 @@ export const analyzeRoomCooling = (roomCfg, hass, rowsByEntity, globalOpts) => {
     const outTemp = outdoorAt(pt.ms);
     const deltaT = outTemp !== null ? pt.n - outTemp : null;
     const coolingAllowed =
+      !inGap(silences, pt.ms) &&
       heatingAt(heatSeries, pt.ms, !!heatId) === "off" &&
       windowAt(winSeries, pt.ms, !!winId) === "closed" &&
       deltaT !== null &&
@@ -307,7 +336,7 @@ export const analyzeRoomCooling = (roomCfg, hass, rowsByEntity, globalOpts) => {
     measuredPeriods: segments.length,
     measuredDays: validDayStarts.size,
     measuringNow,
-    why: normRate === null && rowsByEntity ? whyNoResult({ tempSeries, tempGaps, outdoorAt, heatSeries, heatId, winSeries, winId, minDeltaT, nowMs }) : [],
+    why: normRate === null && rowsByEntity ? whyNoResult({ tempSeries, tempGaps, silences, outdoorAt, heatSeries, heatId, winSeries, winId, minDeltaT, days, nowMs }) : [],
     validDayStarts,
     moreInfoEntity: tempId || climId || null,
   };
@@ -326,6 +355,7 @@ export const computeEfficiencyModel = (hass, config = {}, rowsByEntity = null, n
   const states = hass?.states || {};
   const minDeltaT = toNum(c.min_delta_t) ?? DEFAULT_MIN_DELTA_T;
   const minSegHours = toNum(c.min_segment_hours) ?? DEFAULT_MIN_SEGMENT_HOURS;
+  const days = historyDays(c);
   const warnRate = toNum(c.warning_rate) ?? DEFAULT_WARN_RATE;
   const critRate = toNum(c.critical_rate) ?? DEFAULT_CRIT_RATE;
 
@@ -349,6 +379,8 @@ export const computeEfficiencyModel = (hass, config = {}, rowsByEntity = null, n
       outdoorTempNow,
       minDeltaT,
       minSegHours,
+      days,
+      config: c,
       globalHeatingOffNow,
     });
     const g = gradeFromRate(res.normRate, warnRate, critRate);
@@ -389,7 +421,7 @@ export const computeEfficiencyModel = (hass, config = {}, rowsByEntity = null, n
   const allDays = new Set();
   for (const r of analyzed) for (const d of r.validDayStarts) allDays.add(d);
   const timeline30d = [];
-  for (let i = HISTORY_DAYS - 1; i >= 0; i--) {
+  for (let i = days - 1; i >= 0; i--) {
     const dayStartMs = todayUtc - i * DAY_MS;
     timeline30d.push({ dayStartMs, active: allDays.has(dayStartMs), isToday: i === 0, measuring: i === 0 && measuringNow });
   }

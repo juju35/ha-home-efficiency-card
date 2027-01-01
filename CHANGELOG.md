@@ -1,8 +1,14 @@
 # Changelog
 
-## Unreleased
+## 1.4.0 - 2027-01-01
+
+### Features
+- **`history_days`**: the days of history the results come from, 3 to 30 (30 by default, as before). The strip shows as many days. Also in the visual editor (#17).
+- **`last_report`** of a room and **`max_report_gap`** (YAML): a sensor without a report for longer than that ends the cooling period, and **Why?** says so. A steady temperature that is still reported does not. Off by default (#17).
 
 ### Performance
+- The results of many rooms over a month are worked out far faster, and only when something changed: unfolding **Why?** no longer does it again.
+- The history is asked for every 5 minutes at most, no longer at each new reading.
 - The JavaScript files of the release are minified: they are about a quarter smaller, so dashboards download and read them faster. Nothing else changes.
 
 ## 1.3.0 - 2026-12-26

@@ -7,8 +7,9 @@ import {
   computeEfficiencyModel,
   DAY_MS,
   discoverEfficiencyRooms,
-  HISTORY_DAYS,
+  historyDays,
   isEntityId,
+  reportLimit,
   withActions,
 } from "./efficiency-math.js";
 import { esc, fmtDateShort, fmtNum, intlLocale, lang, svgIcon, t } from "./helpers.js";
@@ -60,7 +61,7 @@ export class HomeEfficiencyBase extends HTMLElement {
     this._outside = watchOutside(this, () => this._onOutside());
     this.shadowRoot.addEventListener("click", (ev) => this._onClick(ev));
     this.shadowRoot.addEventListener("keydown", (ev) => this._onKeydown(ev));
-    this._history = { rowsByEntity: null, fetchedAt: 0, key: null, stateSig: null, pending: false };
+    this._history = { rowsByEntity: null, fetchedAt: 0, key: null, pending: false };
     this._expanded = false;
   }
 
@@ -136,16 +137,20 @@ export class HomeEfficiencyBase extends HTMLElement {
 
   _maybeFetchHistory() {
     const entities = this._watchedIds().filter((id) => !id.startsWith("weather."));
+    // The last reports are history only: they change at each report, which redraws nothing and asks for nothing by itself
+    const rooms = Array.isArray(this._config?.rooms) ? this._config.rooms : [];
+    const reports = rooms.filter((r) => reportLimit(r, this._config)).map((r) => r.last_report.trim());
     if (!entities.length || typeof this._hass?.callWS !== "function") return;
-    const key = entities.join(",");
-    const stateSig = entities.map((id) => this._hass?.states?.[id]?.last_updated || "").join("|");
+    const days = historyDays(this._config);
+    const key = `${days}|${[...entities, ...reports].join(",")}`;
     const stale = Date.now() - this._history.fetchedAt > HISTORY_TTL;
-    const changed = this._history.key !== key || this._history.stateSig !== stateSig;
+    // A new reading waits for the next one: a month of history is not asked for at each of them
+    const changed = this._history.key !== key;
     if (this._history.pending || (!stale && !changed && this._history.rowsByEntity !== null)) return;
 
     this._history.pending = true;
     const now = Date.now();
-    const start = new Date(now - HISTORY_DAYS * DAY_MS).toISOString();
+    const start = new Date(now - days * DAY_MS).toISOString();
     const end = new Date(now).toISOString();
     // The thermostats are read with their attributes: their action (idle, heating) is one of them
     const read = (ids, attributes) =>
@@ -161,15 +166,15 @@ export class HomeEfficiencyBase extends HTMLElement {
           })
         : {};
     const climates = entities.filter((id) => id.startsWith("climate."));
-    Promise.all([read(entities.filter((id) => !id.startsWith("climate.")), false), read(climates, true)])
+    Promise.all([read([...new Set([...entities.filter((id) => !id.startsWith("climate.")), ...reports])], false), read(climates, true)])
       .then(([res, acts]) => {
         const rows = { ...res };
         for (const id of climates) rows[id] = withActions(acts?.[id]);
-        this._history = { rowsByEntity: rows, fetchedAt: Date.now(), key, stateSig, pending: false };
+        this._history = { rowsByEntity: rows, fetchedAt: Date.now(), key, pending: false };
         this._render();
       })
       .catch(() => {
-        this._history = { rowsByEntity: this._history.rowsByEntity || {}, fetchedAt: Date.now(), key, stateSig, pending: false };
+        this._history = { rowsByEntity: this._history.rowsByEntity || {}, fetchedAt: Date.now(), key, pending: false };
       });
   }
 
@@ -386,9 +391,9 @@ export class HomeEfficiencyBase extends HTMLElement {
 
     return `
       <div class="strip">
-        <div class="strip-head"><span>${esc(this._tr("history_30d"))}</span><strong>${esc(countLabel)}</strong></div>
-        <div class="dots">${dots}</div>
-        <div class="strip-ax"><span>${esc(this._tr("days_ago", { d: 30 }))}</span><span>${esc(this._tr("days_ago", { d: 15 }))}</span><span>${esc(this._tr("today"))}</span></div>
+        <div class="strip-head"><span>${esc(this._tr("history_30d", { n: days.length }))}</span><strong>${esc(countLabel)}</strong></div>
+        <div class="dots" style="--days:${days.length}">${dots}</div>
+        <div class="strip-ax"><span>${esc(this._tr("days_ago", { d: days.length }))}</span><span>${esc(this._tr("days_ago", { d: Math.round(days.length / 2) }))}</span><span>${esc(this._tr("today"))}</span></div>
       </div>
     `;
   }
@@ -411,11 +416,19 @@ export class HomeEfficiencyBase extends HTMLElement {
     this._fitPill();
   }
 
+  // The results, worked out again only when what they come from changed (unfolding Why? does not), or after a minute
+  _model() {
+    const { rowsByEntity } = this._history;
+    const of = [rowsByEntity, this._config, this._signature(), this._tr("st_no_data"), Math.floor(Date.now() / 60000)];
+    if (!this._worked || this._worked.of.some((x, i) => x !== of[i])) this._worked = { of, model: computeEfficiencyModel(this._hass, this._config, rowsByEntity) };
+    return this._worked.model;
+  }
+
   _render() {
     if (!this._config) return;
     this._maybeFetchHistory();
     const locale = intlLocale(this._hass, this._config);
-    const model = computeEfficiencyModel(this._hass, this._config, this._history.rowsByEntity);
+    const model = this._model();
     this._applyHtml(this._view(model, locale));
   }
 }

@@ -257,6 +257,7 @@ export class HomeEfficiencyBase extends HTMLElement {
     const parts = [];
     if (model.avgNormRate !== null) parts.push(`${fmtNum(model.avgNormRate, 2, locale)} °C/h`);
     if (model.outdoorTempNow !== null) parts.push(`${this._tr("out_short")} ${fmtNum(model.outdoorTempNow, 1, locale)} °C`);
+    if (model.missing) parts.unshift(model.missing);
     const sub = parts.length ? parts.join(" · ") : this._tr("st_no_data");
     const entityAttr = model.moreInfoEntity ? ` data-act="more-info" data-entity="${esc(model.moreInfoEntity)}" role="button" tabindex="0"` : "";
     const animate = this._config?.animations !== false;
@@ -286,7 +287,7 @@ export class HomeEfficiencyBase extends HTMLElement {
 
   _renderTiles(model, locale) {
     const scoreVal = model.score !== null ? `${model.grade} (${model.score})` : "—";
-    const scoreNote = model.avgNormRate !== null ? `${fmtNum(model.avgNormRate, 2, locale)} °C/h @ 10° ΔT` : "—";
+    const scoreNote = model.avgNormRate !== null ? `${fmtNum(model.avgNormRate, 2, locale)} °C/h @ 10° ΔT` : model.missing || "—";
 
     const best = model.bestRoom;
     const bestVal = best ? best.name : "—";
@@ -484,7 +485,7 @@ export class HomeEfficiencyMiniCard extends HomeEfficiencyBase {
               <span class="mini-name">${esc(model.title)}</span>
               <span class="pill"><span class="dot"></span><span class="ink">${esc(badgeText)}</span></span>
             </div>
-            <div class="mini-sub">${esc(subParts.join(" · ") || model.statusText)}</div>
+            <div class="mini-sub">${esc(model.missing || subParts.join(" · ") || model.statusText)}</div>
           </div>
           <div class="mini-acts">
             ${showZoom ? `<button class="rbtn" data-act="zoom" data-zoom aria-label="${esc(this._tr("expand"))}">${svgIcon(ICONS.expand)}</button>` : ""}

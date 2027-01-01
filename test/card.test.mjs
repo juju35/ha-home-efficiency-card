@@ -423,3 +423,22 @@ test("the history is asked for every five minutes, not at each reading, and Why?
   card.hass = at(4);
   assert.equal(asked, 2);
 });
+
+test("min_rooms and min_days: no grade for the whole home before, the rooms keep their results (#17)", () => {
+  const rooms = [{ name: "One", temperature: "sensor.t" }, { name: "Two", temperature: "sensor.none" }];
+  const model = (config) => computeEfficiencyModel(hassOf({ "sensor.out": st(5), "sensor.t": st(18) }), { outdoor_temperature: "sensor.out", rooms, ...config }, { "sensor.t": COOLING.temp, "sensor.out": [{ s: "5", lu: (NOW - 3 * DAY) / 1000 }] }, NOW);
+  const free = model({});
+  assert.notEqual(free.grade, "—");
+  assert.equal(free.missing, "");
+  for (const [config, missing] of [
+    [{ min_rooms: 2 }, "Rooms: 1/2"],
+    [{ min_days: 3 }, "Days: 1/3"],
+    [{ min_rooms: "2", min_days: 2 }, "Rooms: 1/2 · Days: 1/2"],
+    [{ min_rooms: 9 }, "Rooms: 1/2"],
+  ]) {
+    const m = model(config);
+    assert.deepEqual([m.grade, m.score, m.avgNormRate, m.status, m.statusText, m.missing], ["—", null, null, "measuring", "Still measuring", missing]);
+    assert.equal(m.bestRoom.normRate, free.bestRoom.normRate, "the room keeps its result");
+  }
+  for (const config of [{ min_rooms: 1, min_days: 1 }, { min_rooms: 0 }, { min_rooms: -2 }, { min_days: "often" }]) assert.equal(model(config).grade, free.grade);
+});

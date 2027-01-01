@@ -63,6 +63,12 @@ const parseReadings = (rows) => {
   return { series: all.filter((p) => p.n !== null), gaps };
 };
 
+/** What the overall grade waits for (`min_rooms`, `min_days`; #17), each at most what the card looks at; 0: nothing. */
+const gradeNeeds = (config, rooms, days) => {
+  const need = (v, most) => Math.min(Math.max(0, Math.round(toNum(v) ?? 0)), most);
+  return { rooms: need(config?.min_rooms, rooms), days: need(config?.min_days, days) };
+};
+
 /** The longest time, in ms, a room's sensor may stay without a report (`max_report_gap`, minutes); null: not watched. */
 export const reportLimit = (roomCfg, config) => {
   const minutes = isEntityId(roomCfg?.last_report) ? toNum(roomCfg.max_report_gap ?? config?.max_report_gap) : null;
@@ -406,8 +412,18 @@ export const computeEfficiencyModel = (hass, config = {}, rowsByEntity = null, n
   else if (rated.some((r) => r.status === "warn")) status = "warn";
   else if (measuringNow && status === "no_data") status = "measuring";
 
-  const statusText =
-    status === "crit"
+  const needs = gradeNeeds(c, analyzed.length, days);
+  const measured = new Set(rated.flatMap((r) => [...r.validDayStarts])).size;
+  const collecting = rated.length < needs.rooms || measured < needs.days;
+  // Too little measured for the whole home: no grade nor verdict yet, the rooms keep their results.
+  if (collecting) status = "measuring";
+  const missing = collecting
+    ? [rated.length < needs.rooms && t(hass, c, "need_rooms", { n: rated.length, min: needs.rooms }), measured < needs.days && t(hass, c, "need_days", { n: measured, min: needs.days })].filter(Boolean).join(" · ")
+    : "";
+
+  const statusText = collecting
+    ? t(hass, c, "st_collecting")
+    : status === "crit"
       ? t(hass, c, "st_heat_loss")
       : status === "warn"
         ? t(hass, c, "st_fair")
@@ -431,9 +447,10 @@ export const computeEfficiencyModel = (hass, config = {}, rowsByEntity = null, n
     customIcon: c.icon || "",
     rooms: analyzed,
     ratedCount: rated.length,
-    avgNormRate,
-    score: houseGrade.score,
-    grade: houseGrade.grade,
+    avgNormRate: collecting ? null : avgNormRate,
+    missing,
+    score: collecting ? null : houseGrade.score,
+    grade: collecting ? "—" : houseGrade.grade,
     bestRoom,
     weakestRoom,
     outdoorTempNow,

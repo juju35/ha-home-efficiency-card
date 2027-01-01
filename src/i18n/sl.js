@@ -23,6 +23,7 @@ export default {
   why_delta: "Premajhna razlika znotraj-zunaj",
   why_outdoor: "Zunanja temperatura neznana",
   why_indoor: "Notranja temperatura neznana",
+  why_silent: "Ni poročil senzorja",
   why_short: "Prekratko mirovanje",
   why_history: "Ni zgodovine temperature",
   hours: "{n} h",

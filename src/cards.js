@@ -9,6 +9,7 @@ import {
   discoverEfficiencyRooms,
   historyDays,
   isEntityId,
+  reportLimit,
   withActions,
 } from "./efficiency-math.js";
 import { esc, fmtDateShort, fmtNum, intlLocale, lang, svgIcon, t } from "./helpers.js";
@@ -136,9 +137,12 @@ export class HomeEfficiencyBase extends HTMLElement {
 
   _maybeFetchHistory() {
     const entities = this._watchedIds().filter((id) => !id.startsWith("weather."));
+    // The last reports are history only: they change at each report, which redraws nothing and asks for nothing by itself
+    const rooms = Array.isArray(this._config?.rooms) ? this._config.rooms : [];
+    const reports = rooms.filter((r) => reportLimit(r, this._config)).map((r) => r.last_report.trim());
     if (!entities.length || typeof this._hass?.callWS !== "function") return;
     const days = historyDays(this._config);
-    const key = `${days}|${entities.join(",")}`;
+    const key = `${days}|${[...entities, ...reports].join(",")}`;
     const stateSig = entities.map((id) => this._hass?.states?.[id]?.last_updated || "").join("|");
     const stale = Date.now() - this._history.fetchedAt > HISTORY_TTL;
     const changed = this._history.key !== key || this._history.stateSig !== stateSig;
@@ -162,7 +166,7 @@ export class HomeEfficiencyBase extends HTMLElement {
           })
         : {};
     const climates = entities.filter((id) => id.startsWith("climate."));
-    Promise.all([read(entities.filter((id) => !id.startsWith("climate.")), false), read(climates, true)])
+    Promise.all([read([...new Set([...entities.filter((id) => !id.startsWith("climate.")), ...reports])], false), read(climates, true)])
       .then(([res, acts]) => {
         const rows = { ...res };
         for (const id of climates) rows[id] = withActions(acts?.[id]);

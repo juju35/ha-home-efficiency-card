@@ -23,6 +23,7 @@ export default {
   why_delta: "Pārāk maza iekštelpu-āra starpība",
   why_outdoor: "Āra temperatūra nezināma",
   why_indoor: "Iekštelpu temperatūra nezināma",
+  why_silent: "Nav sensora ziņojumu",
   why_short: "Pārāk īss miers",
   why_history: "Nav temperatūras vēstures",
   hours: "{n} h",

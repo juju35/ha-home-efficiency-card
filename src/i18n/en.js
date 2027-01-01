@@ -23,6 +23,7 @@ export default {
   why_delta: "Indoor-outdoor gap too small",
   why_outdoor: "Outdoor temperature unknown",
   why_indoor: "Indoor temperature unknown",
+  why_silent: "No report from the sensor",
   why_short: "Rest too short",
   why_history: "No temperature history",
   hours: "{n} h",

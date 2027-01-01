@@ -23,6 +23,7 @@ export default {
   why_delta: "Differenza interno-esterno troppo piccola",
   why_outdoor: "Temperatura esterna sconosciuta",
   why_indoor: "Temperatura interna sconosciuta",
+  why_silent: "Nessuna lettura dal sensore",
   why_short: "Riposo troppo breve",
   why_history: "Nessuno storico della temperatura",
   hours: "{n} h",

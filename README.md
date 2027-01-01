@@ -121,13 +121,14 @@ rooms:
 | Option | Default | Description |
 |---|---|---|
 | `name` | `"Thermal efficiency"` | Both: card title |
-| `rooms` | Auto-discovered | Both, YAML only: list of rooms (`name`, `temperature`, `climate`, `window`, `heating_active`, optional static `cooling_rate`). `heating_active`: what tells this room heats (`binary_sensor`, `switch`, `climate`), before its `climate` and the global one |
+| `rooms` | Auto-discovered | Both, YAML only: list of rooms (`name`, `temperature`, `climate`, `window`, `heating_active`, `last_report`, `max_report_gap`, optional static `cooling_rate`). `heating_active`: what tells this room heats (`binary_sensor`, `switch`, `climate`), before its `climate` and the global one |
 | `outdoor_temperature` | — | Both: outdoor temperature `sensor` (°C) |
 | `weather_entity` | — | Both: fallback `weather` entity when `outdoor_temperature` is omitted |
 | `heating_active` | — | Both: global boiler/heating `binary_sensor`, `switch` or `climate` |
 | `min_delta_t` | `4` | Both: minimum indoor-outdoor temperature difference (°C) required for a cooling segment |
 | `min_segment_hours` | `2` | Both: minimum heating-off segment duration (hours) |
 | `history_days` | `30` | Both: days of history read, `3` to `30`, and as many dots on the strip. Home Assistant's recorder keeps 10 days unless `purge_keep_days` says otherwise |
+| `max_report_gap` | — | Both, YAML only: longest time without a report, in minutes, for the rooms with a `last_report`. Beyond it, the cooling period ends and **Why?** says so. Off by default; a room can have its own ([silent sensors](#silent-sensors)) |
 | `warning_rate` | `0.35` | Both: warning threshold (°C/h normalized at `10 °C ΔT`) |
 | `critical_rate` | `0.60` | Both: critical threshold (°C/h normalized at `10 °C ΔT`) |
 | `icon` | Home thermometer | Both: custom MDI icon (e.g. `mdi:home-thermometer`) |
@@ -168,6 +169,26 @@ rooms:
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/mini-card.png" alt="mini card" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/mini-card-dark.png" alt="mini card, dark" width="380"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/mini-card-zoom.png" alt="mini card expanded" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-home-efficiency-card/main/screenshots/mini-card-zoom-dark.png" alt="mini card expanded, dark" width="400"> |
+
+## Silent sensors
+
+Home Assistant's history only keeps the changes of a sensor: a steady room and a sensor that stopped look the same there. When another entity tells the time of each report, such as Zigbee2MQTT's `last_seen` (enable it in Zigbee2MQTT, then the entity in Home Assistant), give it to the room:
+
+```yaml
+type: custom:home-efficiency-card
+max_report_gap: 60                        # minutes
+rooms:
+  - name: Bedroom
+    temperature: sensor.bedroom_temperature
+    climate: climate.bedroom
+    last_report: sensor.bedroom_last_seen
+  - name: Office
+    temperature: sensor.office_temperature
+    last_report: sensor.office_last_seen
+    max_report_gap: 120                   # its own limit
+```
+
+More than `max_report_gap` between two reports ends the cooling period, and nothing is measured until the next one. Reports that keep coming with the same temperature are valid and never end it.
 
 ## How it works
 

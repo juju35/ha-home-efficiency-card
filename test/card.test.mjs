@@ -367,3 +367,37 @@ test("a temperature sensor away ends the measurement, a silent one or a short cu
   // Away until now: the current temperature does not stand in for it
   assert.equal(outdoor({ s: "unavailable", lu: at(2.5) }).measuredHours, 2);
 });
+
+test("last_report: a sensor without a report for too long ends the measurement, a steady one does not (#17)", () => {
+  const { at, temp } = COOLING;
+  // A report every five minutes from -1 h to 7 h, but for the hours left out
+  const reports = (from = 0, to = 0) => Array.from({ length: 97 }, (_, i) => -1 + i / 12).filter((h) => h <= from || h >= to).map((h) => ({ s: `t${h}`, lu: at(h) }));
+  const room = (rows, own = {}, config = {}) =>
+    roomOf({ last_report: "sensor.seen", ...own }, { "sensor.seen": rows, "sensor.t": [...temp, { s: "17.9", lu: at(7) }] }, { min_segment_hours: 1, max_report_gap: 60, ...config });
+  const whole = room([], {}, { max_report_gap: undefined }).measuredPeriods;
+  assert.equal(whole, 1);
+  assert.equal(room(reports()).measuredPeriods, whole, "the same temperature, still reported");
+  assert.equal(room(reports(2, 4)).measuredPeriods, 2, "silent from 2 h to 4 h");
+  assert.equal(room(reports(2, 2.9)).measuredPeriods, whole, "shorter than the limit");
+  assert.equal(room(reports(2, 4), { max_report_gap: 180 }).measuredPeriods, whole, "the room's own limit");
+  assert.equal(room(reports(2, 4), {}, { max_report_gap: undefined }).measuredPeriods, whole, "off by default");
+  assert.equal(room([]).measuredPeriods, whole, "no history of the reports says nothing");
+  const why = room([{ s: "t", lu: at(0) }], {}, { min_segment_hours: 100 }).why;
+  assert.equal(why[0].cause, "silent");
+});
+
+test("last_report: its history is asked for, but a report alone redraws nothing (#17)", () => {
+  const asked = [];
+  const card = new HomeEfficiencyCard();
+  const rooms = [{ name: "Room", temperature: "sensor.t", last_report: "sensor.seen" }, { name: "Other", temperature: "sensor.u" }];
+  const config = { outdoor_temperature: "sensor.out", rooms };
+  const hass = hassOf({ "sensor.out": st(5), "sensor.t": st(18), "sensor.u": st(19), "sensor.seen": st("2026-01-01T00:00:00") }, { callWS: async (msg) => (asked.push(msg), {}) });
+  card.setConfig({ ...config, max_report_gap: 60 });
+  card.hass = hass;
+  assert.ok(asked[0].entity_ids.includes("sensor.seen"));
+  assert.ok(!card._signature().includes("sensor.seen"));
+  const off = new HomeEfficiencyCard();
+  off.setConfig(config);
+  off.hass = hass;
+  assert.ok(!asked.at(-1).entity_ids.includes("sensor.seen"), "not read while the limit is off");
+});

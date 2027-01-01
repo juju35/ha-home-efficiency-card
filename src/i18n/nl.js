@@ -23,6 +23,7 @@ export default {
   why_delta: "Verschil binnen-buiten te klein",
   why_outdoor: "Buitentemperatuur onbekend",
   why_indoor: "Binnentemperatuur onbekend",
+  why_silent: "Geen melding van de sensor",
   why_short: "Rust te kort",
   why_history: "Geen temperatuurgeschiedenis",
   hours: "{n} u",

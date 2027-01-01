@@ -23,6 +23,7 @@ export default {
   why_delta: "För liten skillnad inne-ute",
   why_outdoor: "Utetemperatur okänd",
   why_indoor: "Innetemperatur okänd",
+  why_silent: "Ingen rapport från sensorn",
   why_short: "För kort vila",
   why_history: "Ingen temperaturhistorik",
   hours: "{n} h",

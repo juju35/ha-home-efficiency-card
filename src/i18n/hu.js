@@ -23,6 +23,7 @@ export default {
   why_delta: "Túl kicsi a benti-kinti különbség",
   why_outdoor: "Ismeretlen külső hőmérséklet",
   why_indoor: "Ismeretlen belső hőmérséklet",
+  why_silent: "Nincs jelentés az érzékelőtől",
   why_short: "Túl rövid szünet",
   why_history: "Nincs hőmérsékleti előzmény",
   hours: "{n} ó",

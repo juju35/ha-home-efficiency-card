@@ -23,6 +23,7 @@ export default {
   why_delta: "Écart intérieur-extérieur trop faible",
   why_outdoor: "Température extérieure inconnue",
   why_indoor: "Température intérieure inconnue",
+  why_silent: "Sonde sans nouveau relevé",
   why_short: "Repos trop court",
   why_history: "Aucun historique de température",
   hours: "{n} h",

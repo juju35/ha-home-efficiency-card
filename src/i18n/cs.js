@@ -23,6 +23,7 @@ export default {
   why_delta: "Příliš malý rozdíl uvnitř-venku",
   why_outdoor: "Venkovní teplota neznámá",
   why_indoor: "Vnitřní teplota neznámá",
+  why_silent: "Žádné hlášení ze senzoru",
   why_short: "Příliš krátký klid",
   why_history: "Žádná historie teploty",
   hours: "{n} h",

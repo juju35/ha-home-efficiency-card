@@ -63,7 +63,7 @@ const parseReadings = (rows) => {
   return { series: all.filter((p) => p.n !== null), gaps };
 };
 
-/** What the overall grade waits for (`min_rooms`, `min_days`; #17), each at most what the card can reach; 0: nothing. */
+/** What the overall grade waits for (`min_rooms`, `min_days`; #17), each at most what the card looks at; 0: nothing. */
 const gradeNeeds = (config, rooms, days) => {
   const need = (v, most) => Math.min(Math.max(0, Math.round(toNum(v) ?? 0)), most);
   return { rooms: need(config?.min_rooms, rooms), days: need(config?.min_days, days) };

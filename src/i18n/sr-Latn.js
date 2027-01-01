@@ -51,6 +51,7 @@ export default {
   ed_history_days_helper: "3 do 30 dana istorije; snimač podrazumevano čuva 10",
   ed_min_rooms: "Min. soba za ukupnu ocenu",
   ed_min_days: "Min. dana za ukupnu ocenu",
+  ed_min_days_helper: "Računaju se samo dani sa izmerenim hlađenjem; ostanite znatno ispod dana istorije",
   ed_warning_rate: "Prag upozorenja (°C/h)",
   ed_critical_rate: "Kritični prag (°C/h)",
   ed_appearance: "Izgled i ponašanje",

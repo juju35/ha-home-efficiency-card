@@ -51,6 +51,7 @@ export default {
   ed_history_days_helper: "3–30 nap előzmény; a rögzítő alapból 10 napot őriz",
   ed_min_rooms: "Min. helyiség az összesített értékeléshez",
   ed_min_days: "Min. nap az összesített értékeléshez",
+  ed_min_days_helper: "Csak a mért lehűlésű napok számítanak; maradjon jóval az előzmény napjai alatt",
   ed_warning_rate: "Figyelmeztetési küszöb (°C/ó)",
   ed_critical_rate: "Kritikus küszöb (°C/ó)",
   ed_appearance: "Megjelenés és működés",

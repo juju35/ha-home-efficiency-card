@@ -51,6 +51,7 @@ export default {
   ed_history_days_helper: "3 to 30 days of history; the recorder keeps 10 by default",
   ed_min_rooms: "Min rooms for the overall grade",
   ed_min_days: "Min days for the overall grade",
+  ed_min_days_helper: "Only days with a cooling measured count; stay well below the days of history",
   ed_warning_rate: "Warning rate (°C/h)",
   ed_critical_rate: "Critical rate (°C/h)",
   ed_appearance: "Appearance & behaviour",

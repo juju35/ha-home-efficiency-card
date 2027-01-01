@@ -51,6 +51,7 @@ export default {
   ed_history_days_helper: "3 til 30 dages historik; recorderen gemmer 10 som standard",
   ed_min_rooms: "Min. rum for den samlede karakter",
   ed_min_days: "Min. dage for den samlede karakter",
+  ed_min_days_helper: "Kun dage med en målt afkøling tæller; hold dig et stykke under historikkens dage",
   ed_warning_rate: "Advarselsgrænse (°C/t)",
   ed_critical_rate: "Kritisk grænse (°C/t)",
   ed_appearance: "Udseende og adfærd",

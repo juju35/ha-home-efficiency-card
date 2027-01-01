@@ -51,6 +51,7 @@ export default {
   ed_history_days_helper: "3 līdz 30 dienu vēsture; reģistrators pēc noklusējuma glabā 10",
   ed_min_rooms: "Min. telpas kopējam vērtējumam",
   ed_min_days: "Min. dienas kopējam vērtējumam",
+  ed_min_days_helper: "Skaitās tikai dienas ar izmērītu atdzišanu; palieciet krietni zem vēstures dienām",
   ed_warning_rate: "Brīdinājuma slieksnis (°C/h)",
   ed_critical_rate: "Kritiskais slieksnis (°C/h)",
   ed_appearance: "Izskats un darbība",

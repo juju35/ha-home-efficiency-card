@@ -51,6 +51,7 @@ export default {
   ed_history_days_helper: "3 a 30 dias de histórico; o gravador guarda 10 por predefinição",
   ed_min_rooms: "Mín. de divisões para a nota global",
   ed_min_days: "Mín. de dias para a nota global",
+  ed_min_days_helper: "Só contam os dias com um arrefecimento medido; fique bem abaixo dos dias de histórico",
   ed_warning_rate: "Limite aviso (°C/h)",
   ed_critical_rate: "Limite crítico (°C/h)",
   ed_appearance: "Aspeto e comportamento",

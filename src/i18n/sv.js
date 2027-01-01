@@ -51,6 +51,7 @@ export default {
   ed_history_days_helper: "3 till 30 dagars historik; inspelaren sparar 10 som standard",
   ed_min_rooms: "Min. rum för helhetsbetyget",
   ed_min_days: "Min. dagar för helhetsbetyget",
+  ed_min_days_helper: "Bara dagar med en uppmätt avkylning räknas; håll dig klart under historikens dagar",
   ed_warning_rate: "Varningsgräns (°C/h)",
   ed_critical_rate: "Kritisk gräns (°C/h)",
   ed_appearance: "Utseende & beteende",

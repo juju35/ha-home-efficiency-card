@@ -51,6 +51,7 @@ export default {
   ed_history_days_helper: "3 do 30 dni zgodovine; zapisovalnik privzeto hrani 10",
   ed_min_rooms: "Min. prostorov za skupno oceno",
   ed_min_days: "Min. dni za skupno oceno",
+  ed_min_days_helper: "Štejejo le dnevi z izmerjenim ohlajanjem; ostanite precej pod dnevi zgodovine",
   ed_warning_rate: "Prag opozorila (°C/h)",
   ed_critical_rate: "Kritični prag (°C/h)",
   ed_appearance: "Videz in delovanje",

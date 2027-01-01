@@ -51,6 +51,7 @@ export default {
   ed_history_days_helper: "3–30 de zile de istoric; recorderul păstrează implicit 10",
   ed_min_rooms: "Min. camere pentru nota globală",
   ed_min_days: "Min. zile pentru nota globală",
+  ed_min_days_helper: "Contează doar zilele cu o răcire măsurată; rămâneți mult sub zilele de istoric",
   ed_warning_rate: "Prag avertizare (°C/h)",
   ed_critical_rate: "Prag critic (°C/h)",
   ed_appearance: "Aspect și comportament",

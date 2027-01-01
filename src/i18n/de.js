@@ -51,6 +51,7 @@ export default {
   ed_history_days_helper: "3 bis 30 Tage Verlauf; der Recorder behält standardmäßig 10",
   ed_min_rooms: "Min. Räume für die Gesamtnote",
   ed_min_days: "Min. Tage für die Gesamtnote",
+  ed_min_days_helper: "Nur Tage mit gemessener Abkühlung zählen; deutlich unter den Verlaufstagen bleiben",
   ed_warning_rate: "Warnschwelle (°C/h)",
   ed_critical_rate: "Kritische Schwelle (°C/h)",
   ed_appearance: "Darstellung & Verhalten",

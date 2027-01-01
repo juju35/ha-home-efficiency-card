@@ -51,6 +51,7 @@ export default {
   ed_history_days_helper: "3 tot 30 dagen geschiedenis; de recorder bewaart er standaard 10",
   ed_min_rooms: "Min. kamers voor de totaalscore",
   ed_min_days: "Min. dagen voor de totaalscore",
+  ed_min_days_helper: "Alleen dagen met een gemeten afkoeling tellen; blijf ruim onder de dagen geschiedenis",
   ed_warning_rate: "Waarschuwingsdrempel (°C/u)",
   ed_critical_rate: "Kritieke drempel (°C/u)",
   ed_appearance: "Uiterlijk en gedrag",

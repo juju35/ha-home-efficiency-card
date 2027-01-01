@@ -51,6 +51,7 @@ export default {
   ed_history_days_helper: "Od 3 do 30 dni historii; rejestrator domyślnie przechowuje 10",
   ed_min_rooms: "Min. pokoi do oceny ogólnej",
   ed_min_days: "Min. dni do oceny ogólnej",
+  ed_min_days_helper: "Liczą się tylko dni ze zmierzonym stygnięciem; zostań wyraźnie poniżej dni historii",
   ed_warning_rate: "Próg ostrzeżenia (°C/h)",
   ed_critical_rate: "Próg krytyczny (°C/h)",
   ed_appearance: "Wygląd i działanie",

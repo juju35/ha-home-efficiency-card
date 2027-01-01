@@ -51,6 +51,7 @@ export default {
   ed_history_days_helper: "Da 3 a 30 giorni di storico; il recorder ne conserva 10 per impostazione predefinita",
   ed_min_rooms: "Stanze min. per il voto globale",
   ed_min_days: "Giorni min. per il voto globale",
+  ed_min_days_helper: "Contano solo i giorni con un raffreddamento misurato; resti ben sotto i giorni di storico",
   ed_warning_rate: "Soglia avviso (°C/h)",
   ed_critical_rate: "Soglia critica (°C/h)",
   ed_appearance: "Aspetto e comportamento",

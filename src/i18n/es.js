@@ -51,6 +51,7 @@ export default {
   ed_history_days_helper: "De 3 a 30 días de historial; el registrador guarda 10 por defecto",
   ed_min_rooms: "Mín. de habitaciones para la nota global",
   ed_min_days: "Mín. de días para la nota global",
+  ed_min_days_helper: "Solo cuentan los días con un enfriamiento medido; quédese muy por debajo de los días de historial",
   ed_warning_rate: "Umbral aviso (°C/h)",
   ed_critical_rate: "Umbral crítico (°C/h)",
   ed_appearance: "Apariencia y comportamiento",

@@ -51,6 +51,7 @@ export default {
   ed_history_days_helper: "3 až 30 dní histórie; záznamník štandardne uchováva 10",
   ed_min_rooms: "Min. miestností pre celkové hodnotenie",
   ed_min_days: "Min. dní pre celkové hodnotenie",
+  ed_min_days_helper: "Počíta sa len deň so zmeraným ochladením; ostaňte výrazne pod dňami histórie",
   ed_warning_rate: "Prah varovania (°C/h)",
   ed_critical_rate: "Kritický prah (°C/h)",
   ed_appearance: "Vzhľad a správanie",

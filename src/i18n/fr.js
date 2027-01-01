@@ -51,6 +51,7 @@ export default {
   ed_history_days_helper: "3 à 30 jours d'historique ; l'enregistreur en garde 10 par défaut",
   ed_min_rooms: "Pièces min. pour la note globale",
   ed_min_days: "Jours min. pour la note globale",
+  ed_min_days_helper: "Seuls comptent les jours où un refroidissement est mesuré ; restez nettement sous les jours d'historique",
   ed_warning_rate: "Seuil d'alerte (°C/h)",
   ed_critical_rate: "Seuil critique (°C/h)",
   ed_appearance: "Apparence & comportement",

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.0 - 2027-01-01
 
 ### Features
 - **`min_rooms` and `min_days`**: the grade of the whole home waits for that many rooms with a result and days measured. Until then, the card says *Still measuring* and how far it is, and keeps the results of the rooms. Off by default, in YAML and in the visual editor (#17).

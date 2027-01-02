@@ -17,6 +17,8 @@ export default {
   best_short: "Top",
   weak_short: "Faible",
   room_ranking: "Comparaison par pièce",
+  all_rooms: "Voir les {n} pièces",
+  fewer_rooms: "Moins de pièces",
   normalized_note: "Normalisé à 10° ΔT",
   why: "Pourquoi ?",
   why_heating: "Chauffage en marche",

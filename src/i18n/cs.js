@@ -17,6 +17,8 @@ export default {
   best_short: "Nejl.",
   weak_short: "Slabá",
   room_ranking: "Srovnání místností",
+  all_rooms: "Zobrazit všechny místnosti ({n})",
+  fewer_rooms: "Méně místností",
   normalized_note: "Normováno @ 10° ΔT",
   why: "Proč?",
   why_heating: "Topení zapnuté",

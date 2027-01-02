@@ -17,6 +17,8 @@ export default {
   best_short: "Top",
   weak_short: "Debole",
   room_ranking: "Confronto tra stanze",
+  all_rooms: "Vedi le {n} stanze",
+  fewer_rooms: "Meno stanze",
   normalized_note: "Normalizzato @ 10° ΔT",
   why: "Perché?",
   why_heating: "Riscaldamento acceso",

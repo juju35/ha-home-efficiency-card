@@ -102,6 +102,7 @@ export class HomeEfficiencyBase extends HTMLElement {
     this._outside.off();
     this._expanded = false;
     this._why = null;
+    this._all = false;
     this._resize?.disconnect();
     this._fitWidth = undefined;
     if (this._fitFrame) cancelAnimationFrame(this._fitFrame);
@@ -197,9 +198,10 @@ export class HomeEfficiencyBase extends HTMLElement {
   }
 
   _onOutside() {
-    if (this._expanded || this._why) {
+    if (this._expanded || this._why || this._all) {
       this._expanded = false;
       this._why = null;
+      this._all = false;
       this._outside.off();
       this._render();
     }
@@ -237,11 +239,18 @@ export class HomeEfficiencyBase extends HTMLElement {
       const room = btn.getAttribute("data-room");
       this._why = this._why === room ? null : room;
       this._outside.off();
-      if (this._why || this._expanded) this._outside.on();
+      if (this._why || this._expanded || this._all) this._outside.on();
+      this._render();
+    } else if (act === "all") {
+      // Every room, those past the list's length included; the same button, or a click elsewhere, folds them back
+      this._all = !this._all;
+      this._outside.off();
+      if (this._why || this._expanded || this._all) this._outside.on();
       this._render();
     } else if (act === "close") {
       this._expanded = false;
       this._why = null;
+      this._all = false;
       this._outside.off();
       this._render();
     }
@@ -331,7 +340,9 @@ export class HomeEfficiencyBase extends HTMLElement {
   _renderRooms(model, locale) {
     if (!model.rooms.length) return "";
     const maxRate = Math.max(0.8, ...model.rooms.map((r) => r.normRate || 0));
-    const rows = model.rooms.slice(0, this._config?.compact ? 4 : 8).map((rm) => {
+    const limit = this._config?.compact ? 4 : 8;
+    const more = model.rooms.length > limit;
+    const rows = model.rooms.slice(0, this._all ? undefined : limit).map((rm) => {
       const pct = rm.normRate !== null ? Math.min(100, Math.max(10, Math.round((rm.normRate / maxRate) * 100))) : 0;
       const rateTxt = rm.normRate !== null ? `${fmtNum(rm.normRate, 2, locale)} °C/h` : "—";
       const click = rm.moreInfoEntity ? ` data-act="more-info" data-entity="${esc(rm.moreInfoEntity)}" role="button" tabindex="0"` : "";
@@ -342,7 +353,7 @@ export class HomeEfficiencyBase extends HTMLElement {
       return `
         <div class="rm-row${rm.moreInfoEntity ? " clickable" : ""}"${click}${kept}>
           <span class="rm-name"><span>${esc(rm.name)}</span>${hours}</span>
-          <div class="rm-bar"><div class="rm-fill ${rm.status}" style="width:${pct}%"></div></div>
+          <div class="rm-bar"><div class="rm-fill ${model.collecting ? "idle" : rm.status}" style="width:${pct}%"></div></div>
           <span class="rm-rate">${esc(rateTxt)}</span>
         </div>
       `;
@@ -352,6 +363,7 @@ export class HomeEfficiencyBase extends HTMLElement {
       <div class="list-box">
         <div class="sec-head"><span>${esc(this._tr("room_ranking"))}</span><strong>${esc(this._tr("normalized_note"))}</strong></div>
         ${rows.join("")}
+        ${more ? `<button class="all" data-act="all" aria-expanded="${!!this._all}">${esc(this._all ? this._tr("fewer_rooms") : this._tr("all_rooms", { n: model.rooms.length }))}</button>` : ""}
       </div>
     `;
   }

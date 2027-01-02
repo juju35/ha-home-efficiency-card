@@ -17,6 +17,8 @@ export default {
   best_short: "Top",
   weak_short: "Schwach",
   room_ranking: "Raumvergleich Auskühlung",
+  all_rooms: "Alle {n} Räume zeigen",
+  fewer_rooms: "Weniger Räume",
   normalized_note: "Normiert @ 10° ΔT",
   why: "Warum?",
   why_heating: "Heizung an",

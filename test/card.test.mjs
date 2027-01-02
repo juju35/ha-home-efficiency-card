@@ -438,7 +438,36 @@ test("min_rooms and min_days: no grade for the whole home before, the rooms keep
   ]) {
     const m = model(config);
     assert.deepEqual([m.grade, m.score, m.avgNormRate, m.status, m.statusText, m.missing], ["—", null, null, "measuring", "Still measuring", missing]);
-    assert.equal(m.bestRoom.normRate, free.bestRoom.normRate, "the room keeps its result");
+    assert.equal(m.rooms[0].normRate, free.bestRoom.normRate, "the room keeps its result");
+    assert.deepEqual([m.bestRoom, m.weakestRoom], [null, null], "none is told the best nor the weakest yet (#23)");
   }
   for (const config of [{ min_rooms: 1, min_days: 1 }, { min_rooms: 0 }, { min_rooms: -2 }, { min_days: "often" }]) assert.equal(model(config).grade, free.grade);
+});
+
+test("while the grade waits, the rooms are not ranked (#23)", () => {
+  const rooms = [{ name: "Fast", cooling_rate: 0.7 }, { name: "Slow", cooling_rate: 0.2 }, { name: "Mid", cooling_rate: 0.4 }];
+  const model = (config) => computeEfficiencyModel(hassOf({ "sensor.out": st(5) }), { outdoor_temperature: "sensor.out", rooms, ...config }, {}, NOW);
+  const names = (m) => m.rooms.map((r) => r.name);
+  assert.deepEqual([...names(model({}))], ["Slow", "Mid", "Fast"]);
+  assert.equal(model({}).bestRoom.name, "Slow");
+  const waiting = model({ min_days: 2 });
+  assert.deepEqual([...names(waiting)], ["Fast", "Slow", "Mid"]);
+  assert.deepEqual([waiting.bestRoom, waiting.weakestRoom], [null, null]);
+});
+
+test("a button shows the rooms past the list's length, and folds them back (#23)", () => {
+  const rooms = Array.from({ length: 11 }, (_, i) => ({ name: `Room ${i + 1}`, cooling_rate: 0.2 + i / 100 }));
+  const card = new HomeEfficiencyCard();
+  const shown = () => (card.shadowRoot.innerHTML.match(/class="rm-name"/g) || []).length;
+  const press = () => card._handleAct({ getAttribute: (k) => ({ "data-act": "all" })[k] });
+  card.setConfig({ outdoor_temperature: "sensor.out", rooms, language: "en" });
+  card.hass = hassOf({ "sensor.out": st(5) });
+  assert.equal(shown(), 8);
+  assert.match(card.shadowRoot.innerHTML, /aria-expanded="false">See the 11 rooms</);
+  press();
+  assert.equal(shown(), 11);
+  card._onOutside();
+  assert.equal(shown(), 8);
+  card.setConfig({ outdoor_temperature: "sensor.out", rooms: rooms.slice(0, 8), language: "en" });
+  assert.doesNotMatch(card.shadowRoot.innerHTML, /data-act="all"/);
 });

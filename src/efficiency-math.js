@@ -393,6 +393,7 @@ export const computeEfficiencyModel = (hass, config = {}, rowsByEntity = null, n
     return { ...res, ...g };
   });
 
+  const inOrder = [...analyzed];
   analyzed.sort((a, b) => {
     if (a.normRate === null && b.normRate === null) return 0;
     if (a.normRate === null) return 1;
@@ -445,14 +446,16 @@ export const computeEfficiencyModel = (hass, config = {}, rowsByEntity = null, n
   return {
     title: c.name || t(hass, c, "default_title"),
     customIcon: c.icon || "",
-    rooms: analyzed,
+    // Too little measured: the rooms in the order of the configuration, none told the best nor the weakest (#23).
+    rooms: collecting ? inOrder : analyzed,
+    collecting,
     ratedCount: rated.length,
     avgNormRate: collecting ? null : avgNormRate,
     missing,
     score: collecting ? null : houseGrade.score,
     grade: collecting ? "—" : houseGrade.grade,
-    bestRoom,
-    weakestRoom,
+    bestRoom: collecting ? null : bestRoom,
+    weakestRoom: collecting ? null : weakestRoom,
     outdoorTempNow,
     deltaNow: analyzed.find((r) => r.deltaNow !== null)?.deltaNow ?? null,
     measuringNow,
@@ -460,6 +463,6 @@ export const computeEfficiencyModel = (hass, config = {}, rowsByEntity = null, n
     statusText,
     timeline30d,
     validDayCount: timeline30d.filter((d) => d.active).length,
-    moreInfoEntity: weakestRoom?.moreInfoEntity || outId || weatherId || null,
+    moreInfoEntity: (!collecting && weakestRoom?.moreInfoEntity) || outId || weatherId || null,
   };
 };

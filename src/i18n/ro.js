@@ -17,6 +17,8 @@ export default {
   best_short: "Top",
   weak_short: "Slab",
   room_ranking: "Comparație pe camere",
+  all_rooms: "Vezi toate camerele ({n})",
+  fewer_rooms: "Mai puține camere",
   normalized_note: "Normalizat @ 10° ΔT",
   why: "De ce?",
   why_heating: "Încălzire pornită",

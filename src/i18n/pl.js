@@ -17,6 +17,8 @@ export default {
   best_short: "Najl.",
   weak_short: "Słabe",
   room_ranking: "Porównanie pomieszczeń",
+  all_rooms: "Pokaż wszystkie pokoje ({n})",
+  fewer_rooms: "Mniej pokoi",
   normalized_note: "Normowane @ 10° ΔT",
   why: "Dlaczego?",
   why_heating: "Ogrzewanie włączone",

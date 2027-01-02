@@ -17,6 +17,8 @@ export default {
   best_short: "Legj.",
   weak_short: "Gyenge",
   room_ranking: "Helyiségek összehasonlítása",
+  all_rooms: "Mind a(z) {n} helyiség",
+  fewer_rooms: "Kevesebb helyiség",
   normalized_note: "Normálva @ 10° ΔT",
   why: "Miért?",
   why_heating: "Fűtés bekapcsolva",

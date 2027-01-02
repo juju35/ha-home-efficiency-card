@@ -17,6 +17,8 @@ export default {
   best_short: "Beste",
   weak_short: "Zwak",
   room_ranking: "Vergelijking per kamer",
+  all_rooms: "Alle {n} kamers tonen",
+  fewer_rooms: "Minder kamers",
   normalized_note: "Genormaliseerd @ 10° ΔT",
   why: "Waarom?",
   why_heating: "Verwarming aan",

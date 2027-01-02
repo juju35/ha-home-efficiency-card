@@ -17,6 +17,8 @@ export default {
   best_short: "Bäst",
   weak_short: "Svag",
   room_ranking: "Jämförelse per rum",
+  all_rooms: "Visa alla {n} rum",
+  fewer_rooms: "Färre rum",
   normalized_note: "Normaliserad @ 10° ΔT",
   why: "Varför?",
   why_heating: "Värme på",

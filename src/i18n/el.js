@@ -17,6 +17,8 @@ export default {
   best_short: "Καλ.",
   weak_short: "Αδύναμο",
   room_ranking: "Σύγκριση δωματίων",
+  all_rooms: "Όλα τα δωμάτια ({n})",
+  fewer_rooms: "Λιγότερα δωμάτια",
   normalized_note: "Κανονικοποιημένο @ 10° ΔT",
   why: "Γιατί;",
   why_heating: "Θέρμανση ενεργή",

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.6.0 - 2027-01-02
 
 ### Features
 - **Every room**: a button under the list shows the rooms past the 8 listed (4 with `compact`). A click outside the card folds them back.

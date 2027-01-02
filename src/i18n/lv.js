@@ -17,6 +17,8 @@ export default {
   best_short: "Lab.",
   weak_short: "Vāja",
   room_ranking: "Telpu salīdzinājums",
+  all_rooms: "Rādīt visas telpas ({n})",
+  fewer_rooms: "Mazāk telpu",
   normalized_note: "Normalizēts @ 10° ΔT",
   why: "Kāpēc?",
   why_heating: "Apkure ieslēgta",

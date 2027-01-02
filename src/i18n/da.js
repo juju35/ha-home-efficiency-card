@@ -17,6 +17,8 @@ export default {
   best_short: "Bedst",
   weak_short: "Svag",
   room_ranking: "Rumvis afkøling",
+  all_rooms: "Vis alle {n} rum",
+  fewer_rooms: "Færre rum",
   normalized_note: "Normaliseret @ 10° ΔT",
   why: "Hvorfor?",
   why_heating: "Varme tændt",

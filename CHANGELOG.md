@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **Every room**: a button under the list shows the rooms past the 8 listed (4 with `compact`). A click outside the card folds them back.
+
+### Fixes
+- While the grade waits for `min_rooms` or `min_days`, the rooms stay in the order of the configuration, without colours, and none is told the best nor the weakest.
+
 ## 1.5.1 - 2027-01-02
 
 ### Fixes

@@ -17,6 +17,8 @@ export default {
   best_short: "Најб.",
   weak_short: "Слаба",
   room_ranking: "Поређење просторија",
+  all_rooms: "Прикажи све собе ({n})",
+  fewer_rooms: "Мање соба",
   normalized_note: "Нормализовано @ 10° ΔT",
   why: "Зашто?",
   why_heating: "Грејање укључено",

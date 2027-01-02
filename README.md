@@ -128,7 +128,7 @@ rooms:
 | `min_delta_t` | `4` | Both: minimum indoor-outdoor temperature difference (°C) required for a cooling segment |
 | `min_segment_hours` | `2` | Both: minimum heating-off segment duration (hours) |
 | `history_days` | `30` | Both: days of history read, `3` to `30`, and as many dots on the strip. Home Assistant's recorder keeps 10 days unless `purge_keep_days` says otherwise |
-| `min_rooms` | `0` | Both: rooms with a result before the grade of the whole home is given; until then *Still measuring*, the rooms keeping their own results. At most the rooms of the card |
+| `min_rooms` | `0` | Both: rooms with a result before the grade of the whole home is given; until then *Still measuring*, the rooms keeping their own results in the order of `rooms`, none told the best nor the weakest. At most the rooms of the card |
 | `min_days` | `0` | Both: the same, for the days with a cooling measured, all rooms together. At most `history_days`, and better well below: a day too mild, heated throughout or with the windows open measures nothing, so the grade might never come |
 | `max_report_gap` | — | Both, YAML only: longest time without a report, in minutes, for the rooms with a `last_report`. Beyond it, the cooling period ends and **Why?** says so. Off by default; a room can have its own ([silent sensors](#silent-sensors)) |
 | `warning_rate` | `0.35` | Both: warning threshold (°C/h normalized at `10 °C ΔT`) |
@@ -136,7 +136,7 @@ rooms:
 | `icon` | Home thermometer | Both: custom MDI icon (e.g. `mdi:home-thermometer`) |
 | `show_history` | `true` | Both: show the measurement dot-strip timeline |
 | `animations` | `true` | Both: animate heat-loss waves when measuring cooling. `false` stops everything that moves in this card, its transitions too |
-| `compact` | `false` | Full card: cap rooms to 4 and hide the measurement strip |
+| `compact` | `false` | Full card: list 4 rooms instead of 8 and hide the measurement strip. *See the … rooms* under the list shows them all, and a click outside the card folds them back |
 | `illustration_theme` | `auto` | Both: `auto` (follow Home Assistant's theme), `day` or `night` |
 | `language` | Home Assistant's | Both: override the card language (22 languages) |
 

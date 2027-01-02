@@ -177,11 +177,13 @@ export const STYLE = `
   .rm-fill.ok { background: var(--ef-ok); }
   .rm-fill.warn { background: var(--ef-warn); }
   .rm-fill.crit { background: var(--ef-crit); }
-  .rm-fill.no_data { background: var(--ef-idle); }
+  .rm-fill.no_data, .rm-fill.idle { background: var(--ef-idle); }
   .rm-rate { font-weight: 700; font-size: 12px; text-align: right; white-space: nowrap; }
 
   /* Why a room has no result: its row is a button, its causes unfold under it. */
   .rm-row.why { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: minmax(80px, 1.1fr) minmax(60px, 1.3fr) auto; align-items: center; gap: 8px; font-size: 12px; min-height: 28px; margin: -6px 0; border-radius: 6px; }
+  .all { font: inherit; font-size: 12px; font-weight: 600; min-height: 44px; border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 20%, transparent); border-radius: 22px; background: none; color: var(--primary-text-color); cursor: pointer; }
+  .all:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
   .rm-row.why:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
   .why .rm-rate { display: inline-flex; align-items: center; gap: 2px; }
   .why .icon { width: 16px; height: 16px; fill: currentColor; transition: transform .2s ease; }

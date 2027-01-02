@@ -17,6 +17,8 @@ export default {
   best_short: "Топ",
   weak_short: "Слаба",
   room_ranking: "Сравнение по стаи",
+  all_rooms: "Всички стаи ({n})",
+  fewer_rooms: "По-малко стаи",
   normalized_note: "Нормирано @ 10° ΔT",
   why: "Защо?",
   why_heating: "Отоплението работи",
